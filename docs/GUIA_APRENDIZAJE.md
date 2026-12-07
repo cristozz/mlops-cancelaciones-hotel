@@ -61,7 +61,7 @@ uv export --only-group api --no-hashes --no-emit-project -o services/api/require
 2. **Limpieza:**
    - 4 nulos de `children` → 0.
    - `meal="Undefined"` → `SC` (según el diccionario de datos son lo mismo).
-   - Se quitan 180 reservas sin huéspedes, 2 tarifas imposibles y 7 segmentos indefinidos.
+   - Se quitan 180 reservas sin huéspedes, 2 tarifas imposibles y 5 filas con segmento o canal indefinido (119.390 → 119.203).
 3. **Variables con fuga** (`config.EXCLUDED`): la pregunta clave es *¿lo sé en el momento de la reserva?*. `reservation_status` dice el resultado; `assigned_room_type` se decide al llegar.
 4. **Partición por grupos.** Lo puedes ver tú mismo:
 

@@ -95,7 +95,7 @@ periodo de referencia, con umbrales recalibrados para ese mes.
 - **Deriva más fuerte:**
   - `previous_cancellations`: 4,9× el umbral en enero y 3,6× en agosto.
   - `total_of_special_requests`: 3,9× en febrero y 4,2× en abril.
-  - `adr`: 2,5× en agosto, consistente con la subida de precios (mediana de 91 a 107 EUR entre 2016 y 2017).
+  - `adr`: 2,5× en agosto, consistente con la subida de precios (mediana de enero a agosto: 92 EUR en 2016 y 107 EUR en 2017).
 - **Lectura:** el negocio cambió entre años. Pero (§3.4) el ROC-AUC no cayó por debajo de lo esperado. **Data drift no implica degradación**: es una alerta temprana que pide revisar, no reentrenar automáticamente.
 
 ## 3. Concept drift

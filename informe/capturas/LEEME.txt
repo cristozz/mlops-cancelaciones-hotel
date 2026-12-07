@@ -1,0 +1,3 @@
+Guardar aquí las capturas PNG listadas en docs/GUIA_DEFENSA.md §5 y regenerar el informe:
+
+    powershell -ExecutionPolicy Bypass -File ..\_herramientas_informe\generar_informe.ps1 -Carpeta .\informe

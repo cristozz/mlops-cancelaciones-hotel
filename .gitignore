@@ -12,3 +12,6 @@ data/
 mlruns/
 mlartifacts/
 *.db
+
+# comprimido de entrega (se genera con scripts/empaquetar.ps1)
+entrega/
