@@ -1016,6 +1016,8 @@ dev = [
     { name = "ruff" },
 ]
 ui = [
+    { name = "pandas" },
+    { name = "requests" },
     { name = "streamlit" },
 ]
 
@@ -1045,7 +1047,11 @@ dev = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.6" },
 ]
-ui = [{ name = "streamlit", specifier = "==1.68.0" }]
+ui = [
+    { name = "pandas", specifier = "==3.1.2" },
+    { name = "requests", specifier = "==2.34.2" },
+    { name = "streamlit", specifier = "==1.68.0" },
+]
 
 [[package]]
 name = "httpcore"

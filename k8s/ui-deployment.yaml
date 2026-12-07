@@ -1,0 +1,38 @@
+# Interfaz web: 1 réplica basta (no es el componente que se evalúa en alta disponibilidad).
+# Llama a la API por el DNS interno del Service: el tráfico nunca sale del clúster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-ui
+  namespace: hotel-mlops
+  labels: {app: hotel-ui}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: hotel-ui}
+  template:
+    metadata:
+      labels: {app: hotel-ui}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: ui
+          image: hotel-ui:1.0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8501
+          env:
+            - name: API_URL
+              value: "http://hotel-api.hotel-mlops.svc.cluster.local:8000"
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          readinessProbe:
+            httpGet: {path: /_stcore/health, port: 8501}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /_stcore/health, port: 8501}
+            initialDelaySeconds: 20
+            periodSeconds: 15
