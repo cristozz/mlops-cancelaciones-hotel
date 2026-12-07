@@ -1,0 +1,30 @@
+{
+  "model": "hotel-cancelacion-clf",
+  "aliases": {
+    "production": "2"
+  },
+  "versions": [
+    {
+      "version": "1",
+      "run_id": "b8dde808494a41e7b064e2e71f55a7ed",
+      "tags": {
+        "model_family": "logreg",
+        "val_roc_auc": "0.8591",
+        "test_roc_auc": "0.8563",
+        "git_commit": "e8a77bf409"
+      },
+      "description": "Run logreg-C1.0 (b8dde808494a41e7b064e2e71f55a7ed). val_roc_auc=0.8591, test_roc_auc=0.8563."
+    },
+    {
+      "version": "2",
+      "run_id": "df0e244eb0bd4a649e468cf9ca1cfd01",
+      "tags": {
+        "model_family": "hist_gb",
+        "val_roc_auc": "0.9338",
+        "test_roc_auc": "0.9277",
+        "git_commit": "e8a77bf409"
+      },
+      "description": "Run hist_gb-learni0.05-maxite400-maxlea63 (df0e244eb0bd4a649e468cf9ca1cfd01). val_roc_auc=0.9338, test_roc_auc=0.9277."
+    }
+  ]
+}

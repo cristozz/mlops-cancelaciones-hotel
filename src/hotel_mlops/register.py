@@ -34,11 +34,23 @@ def best_run(client: MlflowClient, family: str | None):
     return runs[0]
 
 
+def logged_model_uri(run) -> str:
+    """En MLflow 3 el modelo es una entidad propia (LoggedModel) vinculada al run que lo creó."""
+    models = mlflow.search_logged_models(
+        experiment_ids=[run.info.experiment_id],
+        filter_string=f"source_run_id = '{run.info.run_id}'",
+        output_format="list",
+    )
+    if not models:
+        raise SystemExit(f"El run {run.info.run_id} no tiene modelo registrado.")
+    return f"models:/{models[0].model_id}"
+
+
 def test_metrics(client: MlflowClient, run) -> dict[str, float]:
     """Calcula (una sola vez) las métricas de test del run elegido y las guarda en el run."""
     if "test_roc_auc" in run.data.metrics:
         return {k: v for k, v in run.data.metrics.items() if k.startswith("test_")}
-    model = mlflow.sklearn.load_model(f"runs:/{run.info.run_id}/model")
+    model = mlflow.sklearn.load_model(logged_model_uri(run))
     X_te, y_te = D.xy(D.split_reference(D.load_clean())["test"])
     metrics = evaluate(model, X_te, y_te, "test")
     for k, v in metrics.items():
@@ -49,7 +61,7 @@ def test_metrics(client: MlflowClient, run) -> dict[str, float]:
 def register(run, alias: str, client: MlflowClient) -> str:
     rid = run.info.run_id
     tm = test_metrics(client, run)
-    mv = mlflow.register_model(f"runs:/{rid}/model", cfg.MODEL_NAME)
+    mv = mlflow.register_model(logged_model_uri(run), cfg.MODEL_NAME)
     client.set_registered_model_alias(cfg.MODEL_NAME, alias, mv.version)
 
     summary = (
