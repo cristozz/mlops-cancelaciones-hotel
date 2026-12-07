@@ -7,8 +7,9 @@ Reproduce el proyecto completo desde cero, en orden:
   7. imagenes Docker            8. despliegue en Kubernetes y prueba de humo
 
 Uso (desde la raiz del repo):
-  .\scripts\pipeline.ps1            # usa el MLflow existente si ya hay datos
   .\scripts\pipeline.ps1 -Reset     # borra el volumen de MLflow y parte de cero
+  .\scripts\pipeline.ps1            # solo si MLflow esta vacio (si no, se detiene para no duplicar)
+Para levantar lo ya construido sin reentrenar: .\scripts\levantar.ps1
 #>
 param([switch]$Reset)
 
@@ -35,6 +36,15 @@ for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
     if (-not $ok) { Start-Sleep -Seconds 3 }
 }
 if (-not $ok) { throw "MLflow no quedo saludable" }
+
+if (-not $Reset) {
+    # Sin -Reset y con runs previos se duplicarian runs y versiones del registro.
+    $prev = $null
+    try { $prev = Invoke-RestMethod "http://localhost:5000/api/2.0/mlflow/experiments/get-by-name?experiment_name=hotel-cancelacion" } catch { }
+    if ($prev) {
+        throw "MLflow ya tiene el experimento. Use -Reset para reconstruir desde cero, o .\scripts\levantar.ps1 para solo levantar lo existente."
+    }
+}
 
 Invoke-Step "3. Datos" { uv run python -m hotel_mlops.data }
 Invoke-Step "4. Entrenamiento (8 runs)" { uv run python -m hotel_mlops.train }

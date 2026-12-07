@@ -1,0 +1,188 @@
+# Guía para la defensa
+
+## 1. Antes de empezar (15 minutos antes)
+
+```powershell
+cd <ruta>\mlops-cancelaciones-hotel
+powershell -ExecutionPolicy Bypass -File .\scripts\levantar.ps1
+```
+
+Comprobar:
+- [ ] Docker Desktop abierto y Kubernetes en verde (`kubectl get nodes` → `Ready`)
+- [ ] `kubectl -n hotel-mlops get pods`: 3 `hotel-api` y 1 `hotel-ui` en `Running`
+- [ ] `curl.exe http://localhost:30080/info` → `"model_version":"2"`
+
+Pestañas abiertas en el navegador:
+1. MLflow, experimento `hotel-cancelacion`: http://localhost:5000
+2. Model Registry: http://localhost:5000/#/models/hotel-cancelacion-clf
+3. MLflow, experimento `hotel-cancelacion-monitoreo` → run `concept-drift`
+4. API: http://localhost:30080/docs
+5. UI: http://localhost:30085
+6. `docs/DRIFT.md` con los dos gráficos
+
+Una terminal PowerShell en la raíz del repositorio.
+
+## 2. Guion de la demo (~12 min)
+
+| Min | Qué mostrar | Qué decir (idea central) |
+|---|---|---|
+| 0:00 | README, diagrama | Predecimos cancelaciones; el foco es la ingeniería: trazabilidad, despliegue en alta disponibilidad y deriva |
+| 1:00 | MLflow: experimento `hotel-cancelacion` | 8 runs, mismos datos y semilla; cada run tiene una descripción con la pregunta que responde |
+| 2:00 | Ordenar por `val_roc_auc` y filtrar | Ver §3 |
+| 3:00 | Comparar runs | El ganador por ROC-AUC de validación; los 5 primeros están dentro del ruido (D5) |
+| 4:00 | Registry: v1, v2 y v3 con sus alias | `production` → v2; descripción con run y métricas; tag `git_commit` |
+| 5:00 | `services/api/Dockerfile` | Imagen propia, versiones fijas, no root; el modelo NO está en la imagen: se carga por alias |
+| 6:00 | `demo_k8s.ps1 -Demo replicas` y `balanceo` | 3 pods `Running`; cada respuesta trae el nombre del pod; contraste con keep-alive |
+| 7:30 | `demo_k8s.ps1 -Demo autorreparacion` | Se borra un pod con tráfico en curso: Kubernetes crea otro y no se pierde ninguna petición (readiness + preStop) |
+| 8:30 | `demo_k8s.ps1 -Demo escalado` | De 3 a 5 réplicas y vuelta a 3 |
+| 9:30 | `uv run pytest tests/test_data_drift.py -v` | Verde con datos sanos, rojo con datos derivados; el umbral sale de una simulación |
+| 10:30 | Gráfico de concept drift | Umbral por backtest, alarma tras 3 lotes, reentreno con ventana; retraso de etiquetas |
+| 11:30 | UI → Predicción y Balanceo | Consumo real contra el Service dentro del clúster |
+
+Si falta tiempo, se puede omitir la demo de escalado. Las demos siempre generan evidencia
+nueva en `evidencias/k8s/`.
+
+## 3. MLflow en vivo: cómo hacer cada cosa
+
+- **Ordenar:** botón `Sort` → `val_roc_auc` (descendente). También se puede hacer clic en la columna de la métrica.
+- **Filtrar** (caja de búsqueda):
+  - `params.model_family = "hist_gb"`
+  - `metrics.val_roc_auc > 0.9`
+  - `metrics.overfit_gap_auc < 0.04 and metrics.val_roc_auc > 0.9`
+- **Mostrar métricas como columnas:** `Columns` → marcar `val_roc_auc`, `val_f1` y `overfit_gap_auc`.
+- **Comparar:** marcar las casillas de 3 a 5 runs (por ejemplo los 2 lineales, el mejor bosque y los 2 mejores boosting) → `Compare`.
+  - **Parallel coordinates:** cómo los hiperparámetros llevan a la métrica.
+  - **Scatter `val_roc_auc` vs `overfit_gap_auc`:** el ganador está arriba sin estar a la derecha; el bosque profundo está arriba pero sobreajusta (brecha 0,059).
+- **Dentro de un run:** pestañas de parámetros, métricas, artefactos (`confusion_val.png`, modelo con `MLmodel`, `requirements.txt` y ejemplo de entrada), y en Datasets `hotels-train` / `hotels-val` con su digest.
+- **Registry:** la página del modelo muestra las versiones y alias; en la versión 2 → `Source run` lleva al run exacto.
+- **Monitoreo:** run `concept-drift` → pestaña de métricas: `auc_real`, `auc_simulado` y `auc_reentrenado` por *step* (lote).
+
+## 4. Si algo falla en vivo
+
+| Síntoma | Causa probable | Arreglo |
+|---|---|---|
+| Pods en `0/1 Running` mucho tiempo | MLflow apagado: el pod no puede cargar el modelo | `docker compose up -d`; esperan solos (reintentan cada 5 s) |
+| `curl` a `localhost:30080` sin respuesta | Despliegue borrado o Kubernetes reiniciado | `levantar.ps1` |
+| `ErrImageNeverPull` / `ImagePullBackOff` | Imagen local borrada | `docker build -t hotel-api:1.0.0 services/api` |
+| MLflow UI vacía | Volumen borrado | `pipeline.ps1 -Reset` (6 min; cambian los run_id) |
+| `.ps1 cannot be loaded` | Política de ejecución de Windows | Usar `powershell -ExecutionPolicy Bypass -File ...` |
+
+## 5. Capturas para el informe
+
+Tomarlas en pantalla completa y guardarlas como PNG en `informe/capturas/` con estos nombres
+(el informe las inserta solo):
+
+| Archivo | Contenido |
+|---|---|
+| `01_mlflow_runs.png` | Experimento `hotel-cancelacion` ordenado por `val_roc_auc`, con columnas de métricas |
+| `02_mlflow_comparacion.png` | Vista Compare (parallel coordinates o scatter) |
+| `03_mlflow_registry.png` | Modelo `hotel-cancelacion-clf` con v1, v2 (`production`) y v3 (`challenger`) |
+| `04_k8s_pods.png` | Terminal con `kubectl -n hotel-mlops get pods,svc` |
+| `05_ui_prediccion.png` | UI, pestaña Predicción con resultado |
+| `06_ui_balanceo.png` | UI, pestaña Balanceo con el gráfico de pods |
+| `07_api_docs.png` | Swagger en `/docs` |
+
+## 6. Preguntas probables
+
+### MLflow y el modelo
+
+**¿Qué representa cada run?** Una configuración de hiperparámetros entrenada con los mismos
+datos (mismo SHA-256 y semilla 42). Su descripción dice qué pregunta responde (baseline lineal,
+bosque poco profundo, etc.).
+
+**¿Por qué elegiste ese modelo?** Por mayor ROC-AUC de validación (0,9065). Los 5 primeros
+están a menos de 0,0015, dentro del ruido. Uno con menor brecha train-val y 3 veces más rápido
+(`lr=0.1, depth=6`) también sería defendible. Test se miró una sola vez, después de elegir.
+
+**¿Por qué ROC-AUC y no accuracy?** Con 36 % de cancelaciones, accuracy premia predecir
+"no cancela". ROC-AUC mide si el modelo ordena bien por riesgo, independientemente del umbral.
+
+**¿Cómo sé que el pod sirve ese modelo y no otro?** `GET /info` devuelve versión y `run_id`.
+El servicio resuelve el alias a una versión concreta y carga exactamente esa.
+
+**¿Qué pasa si muevo el alias?** Nada, hasta reiniciar: los pods cargan el modelo al arrancar.
+`kubectl rollout restart` los reemplaza de a uno (`maxUnavailable: 0`) y los nuevos cargan la
+versión nueva. La evidencia es `*_actualizacion.txt` (v2 → v1 → v2).
+
+**¿Por qué no pickle?** MLflow 3 usa skops, que no ejecuta código arbitrario al cargar; hay
+que declarar los tipos permitidos (`SKOPS_TRUSTED_TYPES`).
+
+**¿Qué fuga encontraste?** Un tercio de las filas son reservas idénticas (grupos). Con partición
+aleatoria, la gemela de una fila de test estaba en train: ROC-AUC 0,98 en esas filas contra 0,85
+en el resto. Se corrigió con `GroupShuffleSplit`.
+
+**¿Por qué excluiste `country`?** PRT cancela 57 % contra 24 % del resto: típicamente la
+nacionalidad se completa en el check-in, así que el valor por defecto delata a quien no llegó.
+
+### Docker
+
+**¿Qué hace cada capa del Dockerfile?** Base slim con Python fijado; primero
+`requirements.txt` (la capa se reutiliza si no cambian dependencias), luego el código, luego
+usuario no root, `HEALTHCHECK` y `CMD` con uvicorn.
+
+**¿De dónde sale `requirements.txt`?** De `uv export` sobre `uv.lock`. La CI falla si se
+desincronizan.
+
+**¿Por qué `mlflow-skinny`?** El servicio solo lee del registro; `mlflow` completo trae el
+servidor y la UI.
+
+**¿El contenedor depende del host?** No de nada instalado: necesita llegar por red a MLflow,
+que también es un contenedor. Sin MLflow arranca igual y `/ready` responde 503 (lo verifica la CI).
+
+### Kubernetes
+
+**¿Cómo reparte el tráfico el Service?** kube-proxy elige un pod listo al azar por cada
+**conexión** nueva. Con keep-alive, todas las peticiones de esa conexión van al mismo pod
+(lo muestra la demo de balanceo).
+
+**¿Por qué no se pierden peticiones al borrar un pod?** El pod borrado pasa a `Terminating`,
+sale de los endpoints y `preStop` espera 5 s antes de cerrar. El pod nuevo no recibe tráfico
+hasta que `/ready` confirma el modelo cargado.
+
+**¿Diferencia entre liveness y readiness?** Readiness decide si recibe tráfico (modelo
+cargado). Liveness decide si se reinicia (proceso vivo). Liveness no depende de MLflow: si
+MLflow cae, no tiene sentido reiniciar pods que funcionan.
+
+**¿Por qué NodePort?** Acceso desde el host sin port-forward (que fija un solo pod). En la nube
+sería LoadBalancer o Ingress.
+
+**¿Cómo escalarías automáticamente?** Con un HorizontalPodAutoscaler por CPU (los requests ya
+están definidos) o por latencia con métricas personalizadas.
+
+### Drift
+
+**¿Por qué KS para continuas y PSI para categóricas?** KS compara distribuciones acumuladas y
+necesita orden y valores continuos. PSI compara proporciones por categoría y funciona igual
+para categorías y conteos.
+
+**¿De dónde sale el umbral de data drift?** De simular 2.000 lotes sanos con datos de
+validación (grupos completos) y tomar el percentil 99,76 de cada estadístico. 99,76 = 1 − 0,05/21
+(Bonferroni): como máximo 5 % de falsas alarmas por lote, revisando 21 variables a la vez.
+
+**¿Y el de concept drift?** Media − 2 desviaciones del ROC-AUC en un backtest fuera de tiempo
+(0,816 − 2 × 0,031 = 0,754). No se usa el ROC-AUC de test (0,904) porque es del mismo periodo:
+en producción el modelo predice el futuro y rinde menos aun sin deriva.
+
+**¿Por qué 3 lotes seguidos?** Un lote bajo el umbral ocurre por azar ~2,3 % de las veces;
+tres seguidos, ~1 en 80.000. A cambio, la detección se demora ~6 semanas.
+
+**¿Hay drift real en 2017?** Data drift sí (cancelaciones previas, pedidos especiales, tarifas).
+Pero el ROC-AUC se mantuvo en 0,84 de media: sin degradación, no se reentrena.
+
+**¿Qué haces mientras no llegan las etiquetas?** Data drift de entradas, PSI de predicciones y
+cancelaciones tempranas como etiquetas parciales (la mediana ocurre 54 días antes de la
+llegada). Ninguna ve el concept drift puro: el panel inferior del gráfico es idéntico en los
+dos escenarios.
+
+**¿Por qué reentrenar solo con 4 lotes?** Con todo el histórico la relación vieja domina
+(ROC-AUC 0,65); con la ventana corta, 0,78.
+
+**¿Por qué no promoviste v3?** Se entrenó con etiquetas simuladas. Queda como `challenger`; se
+promovería si supera a producción en lotes nuevos.
+
+### Proceso
+
+**¿Cómo reproduzco todo?** `pipeline.ps1 -Reset`: 6 minutos, mismas métricas (se verificó dos veces).
+
+**¿Qué cambiarías en producción?** MLflow con PostgreSQL + S3 y alta disponibilidad, registro
+de imágenes, HPA, registro de predicciones y monitoreo como CronJob.

@@ -53,10 +53,14 @@ los pods (`kubectl rollout restart`), sin reconstruir la imagen.
 ## Reproducir todo
 
 ```powershell
-.\scripts\pipeline.ps1 -Reset
+powershell -ExecutionPolicy Bypass -File .\scripts\pipeline.ps1 -Reset
 ```
 
-Unos 6 minutos. El script ejecuta, en orden, los pasos de la siguiente tabla; cada uno se puede correr por separado:
+Unos 6 minutos. (`-ExecutionPolicy Bypass` solo afecta a ese proceso: Windows bloquea los
+`.ps1` por defecto.) Para volver a levantar lo ya construido sin reentrenar, por ejemplo tras
+reiniciar el equipo: `powershell -ExecutionPolicy Bypass -File .\scripts\levantar.ps1`.
+
+`pipeline.ps1` ejecuta, en orden, los pasos de la siguiente tabla; cada uno se puede correr por separado:
 
 | Paso | Comando |
 |---|---|
@@ -83,9 +87,12 @@ Documentación interactiva de la API: http://localhost:30080/docs · UI: http://
 ## Demostraciones de Kubernetes
 
 ```powershell
-.\scripts\demo_k8s.ps1 -Demo todo                       # réplicas, balanceo, autorreparación, escalado
-.\scripts\demo_k8s.ps1 -Demo actualizacion -Version 1   # rollback: production -> v1 y recarga de pods
+powershell -ExecutionPolicy Bypass -File .\scripts\demo_k8s.ps1 -Demo todo
+powershell -ExecutionPolicy Bypass -File .\scripts\demo_k8s.ps1 -Demo actualizacion -Version 1
 ```
+
+La primera ejecuta réplicas, balanceo, autorreparación y escalado. La segunda hace un rollback
+(`production` → v1 y recarga de los pods); con `-Version 2` se vuelve al modelo actual.
 
 Cada demo guarda su salida en `evidencias/k8s/`.
 
@@ -111,7 +118,7 @@ El detalle está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) y [docs/DRIFT.m
 ├── services/ui/          interfaz Streamlit + Dockerfile + requirements.txt
 ├── k8s/                  manifiestos (kubectl apply -k k8s/)
 ├── tests/                pytest: datos, data drift, concept drift, API, consistencia
-├── scripts/              pipeline.ps1 (todo desde cero), demo_k8s.ps1 (evidencias)
+├── scripts/              pipeline.ps1 (desde cero), levantar.ps1 (sin reentrenar), demo_k8s.ps1
 ├── reports/              salidas generadas: registro, runs, drift (csv, png, json)
 ├── evidencias/           registros de terminal de las demos
 ├── docs/                 arquitectura, drift, guía de defensa, guía de aprendizaje, reparto
