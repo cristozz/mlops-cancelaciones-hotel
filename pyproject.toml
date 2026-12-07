@@ -49,3 +49,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 110
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle, orden de imports, modernizaciones y bugs frecuentes
+select = ["E", "F", "I", "UP", "B"]

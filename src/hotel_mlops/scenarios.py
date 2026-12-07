@@ -26,18 +26,30 @@ def inject_data_drift(batch: pd.DataFrame, seed: int = cfg.SEED) -> pd.DataFrame
 
 
 # Concept drift: las entradas quedan IGUALES, cambia la relación entrada -> etiqueta.
+CONCEPT_START_BATCH = 8  # primer lote afectado (mediados de abril 2017)
+CONCEPT_STEP = 0.25  # la fracción afectada crece 25 puntos por lote hasta 100 %
+
+
 def concept_drift_mask(batch: pd.DataFrame) -> pd.Series:
-    """Segmento afectado por la nueva política: reservas por agencia online con >= 30 días de antelación."""
+    """Segmento afectado: reservas por agencia online con >= 30 días de antelación (~30-50 % de un lote)."""
     return (batch["market_segment"] == "Online TA") & (batch["lead_time"] >= 30)
 
 
+def concept_strength(batch_index: int) -> float:
+    """Rampa gradual: 0 antes del cambio, luego 0.25, 0.50, 0.75 y 1.0."""
+    return float(min(max(0.0, CONCEPT_STEP * (batch_index - CONCEPT_START_BATCH + 1)), 1.0))
+
+
 def inject_concept_drift(batch: pd.DataFrame, strength: float, seed: int = cfg.SEED) -> pd.DataFrame:
-    """Simula que las agencias online lanzan 'cancelación gratuita': en el segmento afectado,
-    una fracción `strength` de las reservas que NO se cancelaban pasa a cancelarse.
-    Las variables de entrada no cambian: el modelo no tiene cómo verlo sin etiquetas."""
+    """Invierte la etiqueta en una fracción `strength` del segmento afectado.
+
+    Historia: la agencia online cambia sus condiciones (p. ej. reubica automáticamente a quien
+    reservó con anticipación y cobra a quien cancela tarde): en ese segmento, los perfiles que
+    antes cancelaban ahora se quedan y viceversa. Las variables de entrada NO cambian, por eso
+    ningún test de data drift puede detectarlo: solo la métrica con etiquetas reales.
+    """
     rng = np.random.default_rng(seed)
     out = batch.copy()
-    eligible = concept_drift_mask(out) & (out[cfg.TARGET] == 0)
-    flip = eligible & (rng.random(len(out)) < strength)
-    out.loc[flip, cfg.TARGET] = 1
+    flip = concept_drift_mask(out) & (rng.random(len(out)) < strength)
+    out.loc[flip, cfg.TARGET] = 1 - out.loc[flip, cfg.TARGET]
     return out

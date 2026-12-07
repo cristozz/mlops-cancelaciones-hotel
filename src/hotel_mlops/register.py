@@ -1,10 +1,12 @@
 """Registro y promoción de modelos en el Model Registry de MLflow.
 
 Uso:
-  uv run python -m hotel_mlops.register --family logreg        mejor run lineal -> nueva versión + alias production
-  uv run python -m hotel_mlops.register                        mejor run global  -> nueva versión + alias production
+  uv run python -m hotel_mlops.register --family logreg   mejor run lineal -> nueva versión + production
+  uv run python -m hotel_mlops.register                   mejor run global -> nueva versión + production
   uv run python -m hotel_mlops.register --run-id <id> --alias challenger
-  uv run python -m hotel_mlops.register --status               muestra versiones y alias
+  uv run python -m hotel_mlops.register --set-alias 1     mueve 'production' a una versión existente
+                                                          (promoción o rollback, sin crear versión)
+  uv run python -m hotel_mlops.register --status          muestra versiones y alias
 
 Criterio de selección: mayor val_roc_auc entre runs terminados del experimento.
 El modelo elegido se evalúa UNA vez en test y esas métricas se agregan a su run.
@@ -28,7 +30,9 @@ def best_run(client: MlflowClient, family: str | None):
     flt = "attributes.status = 'FINISHED'"
     if family:
         flt += f" and params.model_family = '{family}'"
-    runs = client.search_runs([exp.experiment_id], flt, order_by=[f"metrics.{cfg.MAIN_METRIC} DESC"], max_results=1)
+    runs = client.search_runs(
+        [exp.experiment_id], flt, order_by=[f"metrics.{cfg.MAIN_METRIC} DESC"], max_results=1
+    )
     if not runs:
         raise SystemExit("No hay runs que cumplan el filtro.")
     return runs[0]
@@ -58,23 +62,24 @@ def test_metrics(client: MlflowClient, run) -> dict[str, float]:
     return metrics
 
 
-def register(run, alias: str, client: MlflowClient) -> str:
+def register(run, alias: str, client: MlflowClient, evaluate_on_test: bool = True) -> str:
     rid = run.info.run_id
-    tm = test_metrics(client, run)
+    metrics = dict(run.data.metrics)
+    if evaluate_on_test:
+        metrics.update(test_metrics(client, run))
     mv = mlflow.register_model(logged_model_uri(run), cfg.MODEL_NAME)
     client.set_registered_model_alias(cfg.MODEL_NAME, alias, mv.version)
 
-    summary = (
-        f"Run {run.info.run_name} ({rid}). "
-        f"val_roc_auc={run.data.metrics[cfg.MAIN_METRIC]:.4f}, test_roc_auc={tm['test_roc_auc']:.4f}."
-    )
+    shown = {k: metrics[k] for k in (cfg.MAIN_METRIC, "test_roc_auc", "auc_post_alarma") if k in metrics}
+    summary = f"Run {run.info.run_name} ({rid}). " + ", ".join(f"{k}={v:.4f}" for k, v in shown.items()) + "."
     client.update_model_version(cfg.MODEL_NAME, mv.version, description=summary)
-    for key, value in {
+    tags = {
         "model_family": run.data.params.get("model_family"),
-        "val_roc_auc": f"{run.data.metrics[cfg.MAIN_METRIC]:.4f}",
-        "test_roc_auc": f"{tm['test_roc_auc']:.4f}",
         "git_commit": run.data.tags.get("mlflow.source.git.commit", "n/d")[:10],
-    }.items():
+        "origen": run.data.tags.get("trigger", "experimentacion"),
+    }
+    tags.update({k: f"{v:.4f}" for k, v in shown.items()})
+    for key, value in tags.items():
         client.set_model_version_tag(cfg.MODEL_NAME, mv.version, key, value)
     client.update_registered_model(
         cfg.MODEL_NAME,
@@ -108,12 +113,16 @@ def main():
     ap.add_argument("--family", help="restringir la selección a una familia (logreg, random_forest, hist_gb)")
     ap.add_argument("--run-id", help="registrar un run concreto en lugar del mejor")
     ap.add_argument("--alias", default=cfg.PRODUCTION_ALIAS)
+    ap.add_argument("--set-alias", metavar="VERSION", help="apuntar --alias a una versión ya registrada")
     ap.add_argument("--status", action="store_true", help="solo mostrar versiones y alias")
     args = ap.parse_args()
 
     mlflow.set_tracking_uri(cfg.MLFLOW_TRACKING_URI)
     client = MlflowClient()
-    if not args.status:
+    if args.set_alias:
+        client.set_registered_model_alias(cfg.MODEL_NAME, args.alias, args.set_alias)
+        print(f"Alias '{args.alias}' -> versión {args.set_alias}")
+    elif not args.status:
         run = client.get_run(args.run_id) if args.run_id else best_run(client, args.family)
         register(run, args.alias, client)
     status(client)

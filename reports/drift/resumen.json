@@ -1,0 +1,72 @@
+{
+  "modelo": {
+    "version": "2",
+    "run_id": "a41ffb9b1c9b4be8b8395b4050470dcd"
+  },
+  "data_drift": {
+    "umbral_cuantil": 0.9976190476190476,
+    "lote_sano_rojo": false,
+    "lote_sano_variables_en_rojo": [],
+    "lote_inyectado_rojo": true,
+    "lote_inyectado_variables_en_rojo": [
+      "market_segment",
+      "adr",
+      "lead_time"
+    ],
+    "meses_2017_en_rojo": 8,
+    "variables_2017_en_rojo_por_mes": {
+      "Jan": 12,
+      "Feb": 7,
+      "Mar": 7,
+      "Apr": 8,
+      "May": 5,
+      "Jun": 5,
+      "Jul": 11,
+      "Aug": 13
+    }
+  },
+  "concept_drift": {
+    "backtest": {
+      "cut": "2016-07-01",
+      "n_train": 49102,
+      "batch_aucs": [
+        0.7772,
+        0.7422,
+        0.8024,
+        0.8223,
+        0.7902,
+        0.8412,
+        0.8364,
+        0.8291,
+        0.806,
+        0.8571,
+        0.8457,
+        0.8379,
+        0.8456,
+        0.8129,
+        0.794
+      ],
+      "mean": 0.8160120227775234,
+      "sd": 0.031152208000693925,
+      "threshold": 0.7537076067761356
+    },
+    "regla": {
+      "umbral": 0.7537076067761356,
+      "lotes_consecutivos": 3,
+      "ventana_reentreno": 4
+    },
+    "real_2017": {
+      "auc_media": 0.8375262181097,
+      "auc_min": 0.7712458135391577,
+      "alarma": null
+    },
+    "simulado": {
+      "inicio_cambio_lote": 8,
+      "inicio_cambio_fecha": "2017-04-18",
+      "alarma_lote": 12,
+      "alarma_fecha": "2017-06-07",
+      "auc_v_produccion_post_alarma": 0.6139532320197375,
+      "auc_reentrenado_post_alarma": 0.7841252567633864
+    }
+  }
+}

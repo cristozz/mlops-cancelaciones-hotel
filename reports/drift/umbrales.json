@@ -1,0 +1,91 @@
+{
+  "alpha": 0.05,
+  "batch_size": 2000,
+  "quantile": 0.9976190476190476,
+  "features": {
+    "lead_time": {
+      "test": "ks",
+      "threshold": 0.07209
+    },
+    "adr": {
+      "test": "ks",
+      "threshold": 0.05084
+    },
+    "stays_in_week_nights": {
+      "test": "ks",
+      "threshold": 0.03752
+    },
+    "stays_in_weekend_nights": {
+      "test": "ks",
+      "threshold": 0.03953
+    },
+    "days_in_waiting_list": {
+      "test": "ks",
+      "threshold": 0.03406
+    },
+    "adults": {
+      "test": "psi",
+      "threshold": 0.01057
+    },
+    "children": {
+      "test": "psi",
+      "threshold": 0.00736
+    },
+    "babies": {
+      "test": "psi",
+      "threshold": 0.00625
+    },
+    "is_repeated_guest": {
+      "test": "psi",
+      "threshold": 0.00559
+    },
+    "previous_cancellations": {
+      "test": "psi",
+      "threshold": 0.01605
+    },
+    "previous_bookings_not_canceled": {
+      "test": "psi",
+      "threshold": 0.00656
+    },
+    "required_car_parking_spaces": {
+      "test": "psi",
+      "threshold": 0.00566
+    },
+    "total_of_special_requests": {
+      "test": "psi",
+      "threshold": 0.01169
+    },
+    "hotel": {
+      "test": "psi",
+      "threshold": 0.00423
+    },
+    "arrival_date_month": {
+      "test": "psi",
+      "threshold": 0.03344
+    },
+    "meal": {
+      "test": "psi",
+      "threshold": 0.01594
+    },
+    "market_segment": {
+      "test": "psi",
+      "threshold": 0.01295
+    },
+    "distribution_channel": {
+      "test": "psi",
+      "threshold": 0.00999
+    },
+    "reserved_room_type": {
+      "test": "psi",
+      "threshold": 0.01571
+    },
+    "deposit_type": {
+      "test": "psi",
+      "threshold": 0.01812
+    },
+    "customer_type": {
+      "test": "psi",
+      "threshold": 0.01811
+    }
+  }
+}

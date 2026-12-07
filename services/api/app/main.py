@@ -38,8 +38,18 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("hotel-api")
 
 MONTHS = Literal[
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ]
 
 
@@ -114,7 +124,9 @@ def load_from_registry() -> None:
     mv = MlflowClient().get_model_version_by_alias(MODEL_NAME, MODEL_ALIAS)
     model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{mv.version}")
     state.set(model, mv.version, mv.run_id)
-    log.info("modelo cargado name=%s alias=%s version=%s run_id=%s", MODEL_NAME, MODEL_ALIAS, mv.version, mv.run_id)
+    log.info(
+        "modelo cargado name=%s alias=%s version=%s run_id=%s", MODEL_NAME, MODEL_ALIAS, mv.version, mv.run_id
+    )
 
 
 def load_with_retry(wait_s: float = 5.0) -> None:
@@ -182,7 +194,9 @@ def predict(req: PredictRequest):
     proba = state.model.predict_proba(X)[:, 1]
     log.info("predict n=%d version=%s", len(X), state.version)
     return PredictResponse(
-        predictions=[Prediction(cancel_probability=round(float(p), 4), will_cancel=bool(p >= THRESHOLD)) for p in proba],
+        predictions=[
+            Prediction(cancel_probability=round(float(p), 4), will_cancel=bool(p >= THRESHOLD)) for p in proba
+        ],
         model_name=MODEL_NAME,
         model_version=state.version,
         run_id=state.run_id,

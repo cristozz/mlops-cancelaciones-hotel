@@ -22,7 +22,14 @@ from sklearn.metrics import ConfusionMatrixDisplay
 
 from hotel_mlops import config as cfg
 from hotel_mlops import data as D
-from hotel_mlops.model import CANDIDATES, MODEL_PIP_REQUIREMENTS, SKOPS_TRUSTED_TYPES, build_pipeline, evaluate, run_name
+from hotel_mlops.model import (
+    CANDIDATES,
+    MODEL_PIP_REQUIREMENTS,
+    SKOPS_TRUSTED_TYPES,
+    build_pipeline,
+    evaluate,
+    run_name,
+)
 
 
 def confusion_figure(pipe, X, y, title: str):
@@ -43,19 +50,23 @@ def train_one(family, params, description, parts, data_sha) -> str:
     with mlflow.start_run(run_name=name, description=description) as run:
         mlflow.set_tags({"model_family": family, "stage": "experimentacion"})
         mlflow.log_params({"model_family": family, **params})
-        mlflow.log_params({
-            "seed": cfg.SEED,
-            "data_sha256": data_sha[:12],
-            "n_train": len(X_tr),
-            "n_val": len(X_va),
-            "n_features": len(cfg.FEATURES),
-            "reference_period": f"<{cfg.REFERENCE_END}",
-            "split": "GroupShuffleSplit 70/15/15 (reservas idénticas juntas)",
-        })
+        mlflow.log_params(
+            {
+                "seed": cfg.SEED,
+                "data_sha256": data_sha[:12],
+                "n_train": len(X_tr),
+                "n_val": len(X_va),
+                "n_features": len(cfg.FEATURES),
+                "reference_period": f"<{cfg.REFERENCE_END}",
+                "split": "GroupShuffleSplit 70/15/15 (reservas idénticas juntas)",
+            }
+        )
         for split in ("train", "val"):
             ds = mlflow.data.from_pandas(
-                parts[split][cfg.FEATURES + [cfg.TARGET]], source=cfg.DATA_URL,
-                name=f"hotels-{split}", targets=cfg.TARGET,
+                parts[split][cfg.FEATURES + [cfg.TARGET]],
+                source=cfg.DATA_URL,
+                name=f"hotels-{split}",
+                targets=cfg.TARGET,
             )
             mlflow.log_input(ds, context="training" if split == "train" else "validation")
 
@@ -66,14 +77,21 @@ def train_one(family, params, description, parts, data_sha) -> str:
 
         m_tr = evaluate(pipe, X_tr, y_tr, "train")
         m_va = evaluate(pipe, X_va, y_va, "val")
-        mlflow.log_metrics({**m_tr, **m_va, "fit_time_s": fit_s,
-                            "overfit_gap_auc": m_tr["train_roc_auc"] - m_va["val_roc_auc"]})
+        mlflow.log_metrics(
+            {
+                **m_tr,
+                **m_va,
+                "fit_time_s": fit_s,
+                "overfit_gap_auc": m_tr["train_roc_auc"] - m_va["val_roc_auc"],
+            }
+        )
         mlflow.log_figure(confusion_figure(pipe, X_va, y_va, f"{name} (val)"), "confusion_val.png")
         plt.close("all")
 
         example = X_va.head(5)
         mlflow.sklearn.log_model(
-            sk_model=pipe, name="model",
+            sk_model=pipe,
+            name="model",
             signature=infer_signature(example, pipe.predict_proba(example)[:, 1]),
             input_example=example,
             # MLflow 3 serializa con skops (no ejecuta código al cargar, a diferencia de pickle);

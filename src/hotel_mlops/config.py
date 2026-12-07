@@ -15,8 +15,7 @@ REPORTS_DIR = ROOT / "reports"
 # Fuente: Antonio, Almeida & Nunes (2019), "Hotel booking demand datasets",
 # Data in Brief 22:41-49 (CC BY 4.0). Copia estable publicada por TidyTuesday.
 DATA_URL = (
-    "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/"
-    "data/2020/2020-02-11/hotels.csv"
+    "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv"
 )
 DATA_SHA256 = "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06"
 

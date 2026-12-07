@@ -9,7 +9,9 @@ Pruebas por tipo de variable (justificación completa en docs/DRIFT.md):
 
 Umbral: no se usa un número de manual. Se calibra empíricamente:
   1. Se simulan `n_sim` lotes "sanos" del mismo tamaño muestreando la partición de validación
-     (mismo origen que train, nunca vista por el baseline).
+     (mismo origen que train, nunca vista por el baseline). Se muestrean GRUPOS de reservas
+     idénticas completos, no filas sueltas: un lote real trae grupos enteros, y muestrear filas
+     subestimaba la variabilidad (9 de 30 lotes sanos daban falsa alarma).
   2. Para cada variable se calcula su estadístico en cada lote: es la variación esperable
      solo por azar de muestreo.
   3. Umbral = percentil (1 - alpha/k) de esa distribución, con k = nº de variables
@@ -26,6 +28,7 @@ import pandas as pd
 from scipy import stats
 
 from hotel_mlops import config as cfg
+from hotel_mlops import data as D
 
 OTHER = "__otra__"
 EPS = 1e-4
@@ -81,7 +84,9 @@ class DataDriftDetector:
     def fit(self, reference: pd.DataFrame, null_pool: pd.DataFrame, n_sim: int = 2000, seed: int = cfg.SEED):
         """reference: datos de entrenamiento. null_pool: datos del mismo origen para calibrar umbrales."""
         for f in cfg.DRIFT_CONTINUOUS:
-            self.features[f] = FeatureBaseline(f, "ks", ref_sorted=np.sort(reference[f].to_numpy(dtype=float)))
+            self.features[f] = FeatureBaseline(
+                f, "ks", ref_sorted=np.sort(reference[f].to_numpy(dtype=float))
+            )
         for f in cfg.DRIFT_DISCRETE:
             share = reference[f].astype(str).value_counts(normalize=True)
             cats = sorted(share[share >= self.min_category_share].index.tolist()) + [OTHER]
@@ -91,19 +96,35 @@ class DataDriftDetector:
             self.features[f] = fb
 
         rng = np.random.default_rng(seed)
+        samples = [self._group_sample(null_pool, rng) for _ in range(n_sim)]
         q = 1 - self.alpha / len(self.features)
         for f, fb in self.features.items():
             pool = null_pool[f]
             codes = fb.encode(pool) if fb.test == "psi" else pool.to_numpy(dtype=float)
             sims = np.empty(n_sim)
-            for i in range(n_sim):
-                sample = codes[rng.integers(0, len(codes), self.batch_size)]
+            for i, idx in enumerate(samples):
+                sample = codes[idx]
                 if fb.test == "ks":
                     sims[i] = ks_statistic(fb.ref_sorted, sample)
                 else:
-                    sims[i] = psi(fb.ref_props, np.bincount(sample, minlength=len(fb.categories)) / len(sample))
+                    sims[i] = psi(
+                        fb.ref_props, np.bincount(sample, minlength=len(fb.categories)) / len(sample)
+                    )
             fb.threshold = float(np.quantile(sims, q))
         return self
+
+    def _group_sample(self, pool: pd.DataFrame, rng) -> np.ndarray:
+        """Posiciones de filas de un lote simulado: grupos completos al azar hasta `batch_size` filas."""
+        if not hasattr(self, "_groups_cache") or self._groups_cache[0] is not pool:
+            codes = D.booking_groups(pool).to_numpy()
+            order = np.argsort(codes, kind="stable")
+            sizes = np.bincount(codes)
+            self._groups_cache = (pool, order, np.r_[0, np.cumsum(sizes)[:-1]], sizes)
+        _, order, starts, sizes = self._groups_cache
+        picked = rng.integers(0, len(sizes), self.batch_size)  # siempre alcanza: cada grupo >= 1 fila
+        n = np.searchsorted(np.cumsum(sizes[picked]), self.batch_size) + 1
+        idx = np.concatenate([order[starts[g] : starts[g] + sizes[g]] for g in picked[:n]])
+        return idx[: self.batch_size]
 
     # ---------- chequeo ----------
     def check(self, batch: pd.DataFrame) -> pd.DataFrame:
@@ -111,8 +132,14 @@ class DataDriftDetector:
         for f, fb in self.features.items():
             stat = fb.statistic(batch[f])
             ratio = stat / fb.threshold if fb.threshold > 0 else (np.inf if stat > 0 else 0.0)
-            row = {"feature": f, "test": fb.test.upper(), "statistic": stat, "threshold": fb.threshold,
-                   "ratio": ratio, "drift": stat > fb.threshold}
+            row = {
+                "feature": f,
+                "test": fb.test.upper(),
+                "statistic": stat,
+                "threshold": fb.threshold,
+                "ratio": ratio,
+                "drift": stat > fb.threshold,
+            }
             if fb.test == "ks":  # p-valor asintótico, solo informativo
                 row["p_value"] = stats.ks_2samp(fb.ref_sorted, batch[f].to_numpy(dtype=float)).pvalue
             rows.append(row)
@@ -128,7 +155,9 @@ class DataDriftDetector:
             "alpha": self.alpha,
             "batch_size": self.batch_size,
             "quantile": 1 - self.alpha / len(self.features),
-            "features": {f: {"test": fb.test, "threshold": round(fb.threshold, 5)} for f, fb in self.features.items()},
+            "features": {
+                f: {"test": fb.test, "threshold": round(fb.threshold, 5)} for f, fb in self.features.items()
+            },
         }
 
     def save_thresholds(self, path) -> None:
