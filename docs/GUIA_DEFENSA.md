@@ -69,18 +69,36 @@ nueva en `evidencias/k8s/`.
 
 ## 5. Capturas para el informe
 
-Tomarlas en pantalla completa y guardarlas como PNG en `informe/capturas/` con estos nombres
-(el informe las inserta solo):
+### Cómo capturar y guardar
 
-| Archivo | Contenido |
-|---|---|
-| `01_mlflow_runs.png` | Experimento `hotel-cancelacion` ordenado por `val_roc_auc`, con columnas de métricas |
-| `02_mlflow_comparacion.png` | Vista Compare (parallel coordinates o scatter) |
-| `03_mlflow_registry.png` | Modelo `hotel-cancelacion-clf` con v1, v2 (`production`) y v3 (`challenger`) |
-| `04_k8s_pods.png` | Terminal con `kubectl -n hotel-mlops get pods,svc` |
-| `05_ui_prediccion.png` | UI, pestaña Predicción con resultado |
-| `06_ui_balanceo.png` | UI, pestaña Balanceo con el gráfico de pods |
-| `07_api_docs.png` | Swagger en `/docs` |
+1. Poner el navegador a pantalla completa (F11). Si la tabla no entra, bajar el zoom a 80-90 % con Ctrl + `-`.
+2. Pulsar **Win + Shift + S**, elegir **Rectángulo** y arrastrar sobre la zona indicada. La imagen queda en el portapapeles.
+3. Sin copiar nada más, ejecutar en la terminal (raíz del repo):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\guardar_captura.ps1 01_mlflow_runs
+   ```
+   Se guarda como `informe\capturas_mlflow_runs.png`. El informe solo acepta PNG, y el script garantiza ese formato.
+4. Repetir con cada nombre de la tabla. Al terminar, regenerar el informe y el comprimido:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File ..\_herramientas_informe\generar_informe.ps1 -Carpeta .\informe
+   powershell -ExecutionPolicy Bypass -File .\scripts\empaquetar.ps1
+   ```
+
+Antes de empezar: `levantar.ps1` debe haber terminado sin errores. En MLflow, elegir **Model
+training** en el selector de arriba a la izquierda (no *GenAI*) y cerrar el panel del asistente
+(✦, abajo a la derecha) si está abierto.
+
+### Qué capturar
+
+| Archivo | Dónde | Qué preparar | Qué debe verse en el recorte |
+|---|---|---|---|
+| `01_mlflow_runs` | http://localhost:5000 → experimento `hotel-cancelacion` → **Runs** | `Sort` → `val_roc_auc`, descendente. `Columns`: desmarcar *Dataset*, *Source* y *Models*; marcar en *Metrics* `val_roc_auc`, `val_f1` y `overfit_gap_auc`, y en *Parameters* `model_family` | Título *Runs*, botón `Sort: val_roc_auc` y los 8 runs con esas columnas (arriba el `hist_gb-learni0.03…`) |
+| `02_mlflow_comparacion` | Misma tabla: marcar las casillas de 4 runs (1.º `hist_gb-learni0.03…`, 2.º `hist_gb-learni0.1-maxdep6…`, `random_forest-nestim300…` y `logreg-C1.0`) → botón **Compare** | Pestaña **Scatter Plot**: X-axis = `overfit_gap_auc`, Y-axis = `val_roc_auc`. Pasar el mouse sobre el punto más alto para que aparezca su nombre | Título *Comparing 4 Runs*, los dos ejes y el globo con el nombre del ganador |
+| `03_mlflow_registry` | Menú izquierdo **Model registry** → `hotel-cancelacion-clf` | Nada (zoom 80 % si no se ven todas las columnas) | Nombre del modelo, descripción y tabla *Versions* con las 3 versiones, sus tags y la columna *Aliases* (`production` en v2, `challenger` en v3) |
+| `04_k8s_pods` | Terminal PowerShell | Ejecutar `kubectl -n hotel-mlops get pods,svc -o wide` y luego `curl.exe -s http://localhost:30080/info` | Los 4 pods `Running` (3 api + 1 ui), los 2 Services con NodePort 30080/30085 y la respuesta JSON con `model_version` 2 |
+| `05_ui_prediccion` | http://localhost:30085 → pestaña **Predicción** | Dejar los valores por defecto y pulsar **Predecir**; bajar hasta ver el resultado | Barra lateral (alias → versión 2, run, pod) y las 3 métricas: probabilidad, decisión y pod |
+| `06_ui_balanceo` | http://localhost:30085 → pestaña **Balanceo entre réplicas** | Dejar 50 peticiones y pulsar **Enviar peticiones** | Gráfico de barras con los 3 pods, tabla de conteos y la línea "3 pods distintos · 0 errores" |
+| `07_api_docs` | http://localhost:30080/docs | Opcional: desplegar `POST /predict` | Título *Hotel cancellation API* y los 4 endpoints: `/health`, `/ready`, `/info`, `/predict` |
 
 ## 6. Preguntas probables
 

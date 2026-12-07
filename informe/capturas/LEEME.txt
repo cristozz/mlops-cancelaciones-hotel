@@ -1,3 +1,6 @@
-Guardar aquí las capturas PNG listadas en docs/GUIA_DEFENSA.md §5 y regenerar el informe:
+Capturas del informe (PNG). Instrucciones completas: docs/GUIA_DEFENSA.md, seccion 5.
 
-    powershell -ExecutionPolicy Bypass -File ..\_herramientas_informe\generar_informe.ps1 -Carpeta .\informe
+1. Win+Shift+S y seleccionar la zona
+2. powershell -ExecutionPolicy Bypass -File .\scripts\guardar_captura.ps1 01_mlflow_runs
+3. Al terminar las 7: regenerar el informe
+   powershell -ExecutionPolicy Bypass -File ..\_herramientas_informe\generar_informe.ps1 -Carpeta .\informe
