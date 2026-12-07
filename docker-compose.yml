@@ -6,6 +6,8 @@
 #   (--serve-artifacts), así ni el host ni los pods necesitan acceso al disco.
 # - --allowed-hosts: MLflow 3 rechaza cabeceras Host no listadas. Los pods de
 #   Kubernetes llegan como host.docker.internal:5000.
+# - --workers 2 y sin ejecutor de jobs (solo lo usan las funciones GenAI de MLflow):
+#   baja el consumo de ~2.4 GB a ~0.6 GB, necesario para que quepan los pods.
 services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.18.0
@@ -17,6 +19,9 @@ services:
       --artifacts-destination /mlflow/artifacts
       --serve-artifacts
       --allowed-hosts localhost:5000,127.0.0.1:5000,host.docker.internal:5000
+      --workers 2
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     ports:
       - "5000:5000"
     volumes:

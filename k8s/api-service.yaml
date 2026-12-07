@@ -1,0 +1,14 @@
+# NodePort: accesible desde el host en localhost:30080. kube-proxy reparte cada
+# conexión nueva entre los pods listos (endpoints) del selector app=hotel-api.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hotel-api
+  namespace: hotel-mlops
+spec:
+  type: NodePort
+  selector: {app: hotel-api}
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30080

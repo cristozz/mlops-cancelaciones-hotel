@@ -1,0 +1,12 @@
+# Configuración del servicio separada de la imagen: cambiar de alias o de servidor
+# MLflow no requiere reconstruir nada, solo `kubectl apply` + `rollout restart`.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hotel-api-config
+  namespace: hotel-mlops
+data:
+  MLFLOW_TRACKING_URI: "http://host.docker.internal:5000"   # MLflow en docker compose del host
+  MODEL_NAME: "hotel-cancelacion-clf"
+  MODEL_ALIAS: "production"
+  PREDICTION_THRESHOLD: "0.5"

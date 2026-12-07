@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hotel-api
+  namespace: hotel-mlops
+  labels: {app: hotel-api}
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: hotel-api}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0   # nunca bajar de 3 pods listos durante una actualización
+      maxSurge: 1
+  template:
+    metadata:
+      labels: {app: hotel-api}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: api
+          image: hotel-api:1.0.0
+          imagePullPolicy: IfNotPresent   # imagen local: Docker Desktop comparte el daemon con el clúster
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: {name: hotel-api-config}
+          env:
+            # Downward API: el pod conoce su propio nombre y nodo (se devuelven en /info y /predict)
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          # readiness: solo recibe tráfico cuando el modelo está cargado
+          readinessProbe:
+            httpGet: {path: /ready, port: 8000}
+            periodSeconds: 3
+            failureThreshold: 2
+          # liveness: reinicia el contenedor si el proceso deja de responder
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          lifecycle:
+            # al borrar un pod, espera a que el Service lo saque de sus endpoints
+            # antes de cerrar: evita cortar peticiones en vuelo
+            preStop:
+              exec: {command: ["sleep", "5"]}
