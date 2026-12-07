@@ -1004,6 +1004,7 @@ dependencies = [
 api = [
     { name = "fastapi" },
     { name = "mlflow-skinny" },
+    { name = "skops" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 dev = [
@@ -1030,6 +1031,7 @@ requires-dist = [
 api = [
     { name = "fastapi", specifier = "==0.165.2" },
     { name = "mlflow-skinny", specifier = "==3.18.0" },
+    { name = "skops", specifier = "==0.16.0" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.56.0" },
 ]
 dev = [

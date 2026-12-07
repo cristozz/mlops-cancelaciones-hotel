@@ -17,6 +17,15 @@ from hotel_mlops import config as cfg
 
 SKOPS_TRUSTED_TYPES = ["numpy.dtype"]
 
+# Requisitos que se guardan junto al modelo en MLflow: solo lo necesario para cargarlo.
+# Deben coincidir con services/api/requirements.txt (lo verifica tests/test_consistency.py).
+MODEL_PIP_REQUIREMENTS = [
+    "scikit-learn==1.9.1",
+    "pandas==3.1.2",
+    "numpy==2.5.5",
+    "skops==0.16.0",
+]
+
 FAMILIES = {
     "logreg": LogisticRegression,
     "random_forest": RandomForestClassifier,

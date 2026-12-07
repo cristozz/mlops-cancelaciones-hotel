@@ -22,7 +22,7 @@ from sklearn.metrics import ConfusionMatrixDisplay
 
 from hotel_mlops import config as cfg
 from hotel_mlops import data as D
-from hotel_mlops.model import CANDIDATES, SKOPS_TRUSTED_TYPES, build_pipeline, evaluate, run_name
+from hotel_mlops.model import CANDIDATES, MODEL_PIP_REQUIREMENTS, SKOPS_TRUSTED_TYPES, build_pipeline, evaluate, run_name
 
 
 def confusion_figure(pipe, X, y, title: str):
@@ -78,6 +78,7 @@ def train_one(family, params, description, parts, data_sha) -> str:
             # MLflow 3 serializa con skops (no ejecuta código al cargar, a diferencia de pickle);
             # hay que declarar explícitamente los tipos no estándar que contiene el pipeline.
             skops_trusted_types=SKOPS_TRUSTED_TYPES,
+            pip_requirements=MODEL_PIP_REQUIREMENTS,
         )
         print(f"{name:55s} val_roc_auc={m_va['val_roc_auc']:.4f}  ({fit_s:.1f}s)  run={run.info.run_id}")
         return run.info.run_id

@@ -7,8 +7,6 @@ para que entrenamiento, API, pruebas y drift usen exactamente las mismas definic
 import os
 from pathlib import Path
 
-os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
-
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
 RAW_CSV = DATA_DIR / "raw" / "hotels.csv"

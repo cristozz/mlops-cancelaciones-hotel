@@ -24,6 +24,7 @@ build-backend = "uv_build"
 api = [
     "fastapi==0.165.2",
     "mlflow-skinny==3.18.0",
+    "skops==0.16.0",
     "uvicorn[standard]==0.56.0",
 ]
 dev = [
