@@ -1,0 +1,14 @@
+# entorno
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# datos: se descargan con `uv run python -m hotel_mlops.data` (SHA-256 verificado)
+data/
+
+# MLflow local (el servidor usa un volumen de Docker)
+mlruns/
+mlartifacts/
+*.db

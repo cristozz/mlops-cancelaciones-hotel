@@ -1,0 +1,47 @@
+[project]
+name = "hotel-mlops"
+version = "0.1.0"
+description = "Prediccion de cancelaciones hoteleras: MLflow, Docker, Kubernetes y monitoreo de drift"
+authors = [
+    { name = "Christofer Toledo Luna" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib==3.11.2",
+    "mlflow==3.18.0",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "requests==2.34.2",
+    "scikit-learn==1.9.1",
+    "scipy==1.18.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.3,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+api = [
+    "fastapi==0.165.2",
+    "mlflow-skinny==3.18.0",
+    "uvicorn[standard]==0.56.0",
+]
+dev = [
+    "httpx==0.29.0",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+ui = [
+    "streamlit==1.68.0",
+]
+
+[tool.uv]
+# `uv sync` instala todo: entrenamiento + API + UI + pruebas.
+default-groups = ["dev", "api", "ui"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110

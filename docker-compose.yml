@@ -1,0 +1,31 @@
+# Servidor de MLflow (tracking + Model Registry + proxy de artefactos).
+# Uso:  docker compose up -d      UI en http://localhost:5000
+#
+# - Backend store (runs, registry): SQLite dentro del volumen `mlflow_data`.
+# - Artefactos (modelos, gráficos): mismo volumen, servidos por el propio servidor
+#   (--serve-artifacts), así ni el host ni los pods necesitan acceso al disco.
+# - --allowed-hosts: MLflow 3 rechaza cabeceras Host no listadas. Los pods de
+#   Kubernetes llegan como host.docker.internal:5000.
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    container_name: hotel-mlflow
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --serve-artifacts
+      --allowed-hosts localhost:5000,127.0.0.1:5000,host.docker.internal:5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      retries: 6
+
+volumes:
+  mlflow_data:
