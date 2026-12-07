@@ -7,7 +7,7 @@ import hashlib
 import urllib.request
 
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 
 from hotel_mlops import config as cfg
 
@@ -59,19 +59,35 @@ def load_clean() -> pd.DataFrame:
     return df
 
 
-def split_reference(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    """Particiona el periodo de referencia (llegadas < 2017) en train/val/test estratificado.
+def booking_groups(df: pd.DataFrame) -> pd.Series:
+    """Id de grupo: reservas con las mismas variables y la misma fecha de llegada.
 
+    Un tercio de las filas son copias exactas (reservas de grupo cargadas como filas
+    idénticas). Si una copia cae en train y otra en test, el modelo "recuerda" la respuesta:
+    con partición aleatoria el AUC en test subía a 0.93, pero en las filas sin gemela en
+    train era 0.85 (ver docs/ARQUITECTURA.md, decisión D3).
+    """
+    return df.groupby(cfg.FEATURES + ["arrival_date"], sort=False, dropna=False).ngroup()
+
+
+def split_reference(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Particiona el periodo de referencia (llegadas < 2017) en train/val/test POR GRUPOS.
+
+    Las reservas idénticas van juntas a una sola partición (GroupShuffleSplit, semilla fija).
+    Proporciones 70/15/15 sobre grupos; la tasa de cancelación queda equilibrada (se verifica
+    en tests/test_data.py).
     - train: ajusta los modelos.
     - val:   compara runs y elige el modelo (métrica principal val_roc_auc).
     - test:  solo se usa una vez, para reportar el modelo elegido y como lote "sano" de drift.
     """
     ref = df[df.arrival_date < cfg.REFERENCE_END]
-    train, rest = train_test_split(
-        ref, train_size=cfg.SPLIT["train"], stratify=ref[cfg.TARGET], random_state=cfg.SEED
-    )
-    val, test = train_test_split(rest, test_size=0.5, stratify=rest[cfg.TARGET], random_state=cfg.SEED)
-    return {"train": train, "val": val, "test": test}
+    groups = booking_groups(ref)
+    gss = GroupShuffleSplit(n_splits=1, train_size=cfg.SPLIT["train"], random_state=cfg.SEED)
+    tr_idx, rest_idx = next(gss.split(ref, groups=groups))
+    rest = ref.iloc[rest_idx]
+    gss2 = GroupShuffleSplit(n_splits=1, test_size=0.5, random_state=cfg.SEED)
+    va_idx, te_idx = next(gss2.split(rest, groups=groups.iloc[rest_idx]))
+    return {"train": ref.iloc[tr_idx], "val": rest.iloc[va_idx], "test": rest.iloc[te_idx]}
 
 
 def production(df: pd.DataFrame) -> pd.DataFrame:

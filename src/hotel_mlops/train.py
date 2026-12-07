@@ -50,6 +50,7 @@ def train_one(family, params, description, parts, data_sha) -> str:
             "n_val": len(X_va),
             "n_features": len(cfg.FEATURES),
             "reference_period": f"<{cfg.REFERENCE_END}",
+            "split": "GroupShuffleSplit 70/15/15 (reservas idénticas juntas)",
         })
         for split in ("train", "val"):
             ds = mlflow.data.from_pandas(
