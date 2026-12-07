@@ -1,0 +1,9 @@
+run_id,tags.mlflow.runName,params.model_family,metrics.fit_time_s,metrics.overfit_gap_auc,metrics.train_accuracy,metrics.train_f1,metrics.train_precision,metrics.train_recall,metrics.train_roc_auc,metrics.val_accuracy,metrics.val_f1,metrics.val_precision,metrics.val_recall,metrics.val_roc_auc
+57ab235c4d6c445a8c7d34308393d9d6,hist_gb-learni0.03-maxite800-maxlea31-minsam40,hist_gb,17.0658,0.0385,0.8767,0.8137,0.8988,0.7433,0.945,0.852,0.7785,0.8539,0.7153,0.9065
+9cb78fac09a2425e99ddde3a4e71ce93,hist_gb-learni0.1-maxite300-maxdep6-l2regu1.0,hist_gb,5.1909,0.032,0.8729,0.8069,0.8975,0.7329,0.9383,0.8571,0.7844,0.8686,0.7151,0.9063
+de994852f0924f6cae7360099f9e3fb3,hist_gb-learni0.1-maxite200-maxlea31,hist_gb,6.0252,0.0371,0.8748,0.8102,0.8987,0.7377,0.9432,0.8542,0.7805,0.8621,0.713,0.906
+ee22a9926ba34fabb040221369daf592,random_forest-nestim300-maxdep20-minsam2,random_forest,8.3459,0.059,0.8812,0.8188,0.9149,0.7409,0.9646,0.8551,0.7795,0.8722,0.7046,0.9056
+fbdda152d8194b37812eb255dc2d70c0,hist_gb-learni0.05-maxite400-maxlea63,hist_gb,13.5707,0.056,0.8916,0.8382,0.9123,0.7752,0.9611,0.8535,0.7823,0.8511,0.7237,0.9051
+8aa43bcd4e7449e89a40d6e9658af7ce,random_forest-nestim200-maxdep12-minsam5,random_forest,5.2651,0.02,0.8425,0.7447,0.9016,0.6344,0.9172,0.8473,0.7598,0.8875,0.6643,0.8972
+296c0c1253f143dfb5e8cb542a66dd82,logreg-C1.0,logreg,2.5975,-0.0046,0.8235,0.7101,0.8763,0.597,0.8568,0.8387,0.7438,0.8802,0.644,0.8614
+b7e273db01f64be2b3422bdbf1681564,logreg-C0.1,logreg,1.7395,-0.0042,0.8232,0.7094,0.8766,0.5957,0.8564,0.839,0.744,0.882,0.6433,0.8606

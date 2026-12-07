@@ -1,0 +1,16 @@
+﻿# Demo: balanceo | fecha: 2026-12-07 18:48:48 | contexto: docker-desktop | commit: 3d26b49
+
+=== 2. Balanceo: 30 peticiones a http://localhost:30080/info (conexion nueva cada una) ===
+
+Count Name                     
+----- ----                     
+   12 hotel-api-859fb9868-bpt9j
+    8 hotel-api-859fb9868-ftx4b
+   10 hotel-api-859fb9868-txm89
+
+=== Contraste: 10 peticiones reutilizando UNA conexion (keep-alive) ===
+
+Count Name                     
+----- ----                     
+   10 hotel-api-859fb9868-bpt9j
+Con keep-alive todas van al mismo pod: el balanceo de un Service es por conexion, no por peticion.

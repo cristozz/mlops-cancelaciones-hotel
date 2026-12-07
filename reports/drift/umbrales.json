@@ -5,87 +5,87 @@
   "features": {
     "lead_time": {
       "test": "ks",
-      "threshold": 0.07209
+      "threshold": 0.16731
     },
     "adr": {
       "test": "ks",
-      "threshold": 0.05084
+      "threshold": 0.13244
     },
     "stays_in_week_nights": {
       "test": "ks",
-      "threshold": 0.03752
+      "threshold": 0.0967
     },
     "stays_in_weekend_nights": {
       "test": "ks",
-      "threshold": 0.03953
+      "threshold": 0.10463
     },
     "days_in_waiting_list": {
       "test": "ks",
-      "threshold": 0.03406
+      "threshold": 0.13414
     },
     "adults": {
       "test": "psi",
-      "threshold": 0.01057
+      "threshold": 0.05086
     },
     "children": {
       "test": "psi",
-      "threshold": 0.00736
+      "threshold": 0.0114
     },
     "babies": {
       "test": "psi",
-      "threshold": 0.00625
+      "threshold": 0.00756
     },
     "is_repeated_guest": {
       "test": "psi",
-      "threshold": 0.00559
+      "threshold": 0.02789
     },
     "previous_cancellations": {
       "test": "psi",
-      "threshold": 0.01605
+      "threshold": 0.10164
     },
     "previous_bookings_not_canceled": {
       "test": "psi",
-      "threshold": 0.00656
+      "threshold": 0.00799
     },
     "required_car_parking_spaces": {
       "test": "psi",
-      "threshold": 0.00566
+      "threshold": 0.00798
     },
     "total_of_special_requests": {
       "test": "psi",
-      "threshold": 0.01169
+      "threshold": 0.03566
     },
     "hotel": {
       "test": "psi",
-      "threshold": 0.00423
+      "threshold": 0.02911
     },
     "arrival_date_month": {
       "test": "psi",
-      "threshold": 0.03344
+      "threshold": 0.167
     },
     "meal": {
       "test": "psi",
-      "threshold": 0.01594
+      "threshold": 0.09059
     },
     "market_segment": {
       "test": "psi",
-      "threshold": 0.01295
+      "threshold": 0.12156
     },
     "distribution_channel": {
       "test": "psi",
-      "threshold": 0.00999
+      "threshold": 0.06119
     },
     "reserved_room_type": {
       "test": "psi",
-      "threshold": 0.01571
+      "threshold": 0.02773
     },
     "deposit_type": {
       "test": "psi",
-      "threshold": 0.01812
+      "threshold": 0.15864
     },
     "customer_type": {
       "test": "psi",
-      "threshold": 0.01811
+      "threshold": 0.08531
     }
   }
 }

@@ -6,7 +6,8 @@ Criterio (justificado en docs/DRIFT.md):
     sucesivos de 2016-07..12. Eso reproduce lo que el modelo vive en producción (datos futuros).
   - Umbral = media - 2 desviaciones del AUC por lote en el backtest (límite de control clásico).
   - Alarma = AUC bajo el umbral durante `patience` (3) lotes CONSECUTIVOS. Un lote aislado bajo
-    el umbral es ruido (≈2-3 % de probabilidad); tres seguidos, ≈1 en 50.000 si no hay cambio real.
+    el umbral es ruido (≈2,3 % si la métrica es aprox. normal); tres seguidos, ≈1 en 80.000
+    si no hay cambio real (0,023³, suponiendo lotes independientes).
   - Al disparar: reentrenar con los últimos `window` lotes etiquetados (la relación nueva),
     registrar como 'challenger' y promover solo si mejora en lotes posteriores.
 """

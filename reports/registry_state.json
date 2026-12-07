@@ -1,30 +1,44 @@
 {
   "model": "hotel-cancelacion-clf",
   "aliases": {
+    "challenger": "3",
     "production": "2"
   },
   "versions": [
     {
       "version": "1",
-      "run_id": "8c70768fce134d53bd0a13b88970d019",
+      "run_id": "296c0c1253f143dfb5e8cb542a66dd82",
       "tags": {
         "model_family": "logreg",
+        "git_commit": "3d26b49b06",
+        "origen": "experimentacion",
         "val_roc_auc": "0.8614",
-        "test_roc_auc": "0.8573",
-        "git_commit": "eeb2e705f1"
+        "test_roc_auc": "0.8573"
       },
-      "description": "Run logreg-C1.0 (8c70768fce134d53bd0a13b88970d019). val_roc_auc=0.8614, test_roc_auc=0.8573."
+      "description": "Run logreg-C1.0 (296c0c1253f143dfb5e8cb542a66dd82). val_roc_auc=0.8614, test_roc_auc=0.8573."
     },
     {
       "version": "2",
-      "run_id": "a41ffb9b1c9b4be8b8395b4050470dcd",
+      "run_id": "57ab235c4d6c445a8c7d34308393d9d6",
       "tags": {
         "model_family": "hist_gb",
+        "git_commit": "3d26b49b06",
+        "origen": "experimentacion",
         "val_roc_auc": "0.9065",
-        "test_roc_auc": "0.9037",
-        "git_commit": "eeb2e705f1"
+        "test_roc_auc": "0.9037"
       },
-      "description": "Run hist_gb-learni0.03-maxite800-maxlea31-minsam40 (a41ffb9b1c9b4be8b8395b4050470dcd). val_roc_auc=0.9065, test_roc_auc=0.9037."
+      "description": "Run hist_gb-learni0.03-maxite800-maxlea31-minsam40 (57ab235c4d6c445a8c7d34308393d9d6). val_roc_auc=0.9065, test_roc_auc=0.9037."
+    },
+    {
+      "version": "3",
+      "run_id": "f3666423ae8048d2ad48748633704381",
+      "tags": {
+        "model_family": "hist_gb",
+        "git_commit": "3d26b49b06",
+        "origen": "concept_drift_simulado",
+        "auc_post_alarma": "0.7841"
+      },
+      "description": "Run reentrenamiento-simulado (f3666423ae8048d2ad48748633704381). auc_post_alarma=0.7841."
     }
   ]
 }

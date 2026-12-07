@@ -104,6 +104,14 @@ def status(client: MlflowClient) -> dict:
     }
     cfg.REPORTS_DIR.mkdir(exist_ok=True)
     (cfg.REPORTS_DIR / "registry_state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False))
+    # Tabla de runs del experimento (evidencia de la comparación, ordenada por la métrica principal)
+    runs = mlflow.search_runs(
+        experiment_names=[cfg.EXPERIMENT_TRAINING], order_by=[f"metrics.{cfg.MAIN_METRIC} DESC"]
+    )
+    cols = ["run_id", "tags.mlflow.runName", "params.model_family"] + sorted(
+        c for c in runs.columns if c.startswith("metrics.") and not c.startswith("metrics.test_")
+    )
+    runs[cols].round(4).to_csv(cfg.REPORTS_DIR / "runs_experimento.csv", index=False)
     print(json.dumps(state, indent=2, ensure_ascii=False))
     return state
 

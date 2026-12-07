@@ -1,8 +1,9 @@
 """Monitoreo del modelo en producción: data drift y concept drift.
 
 Uso:  uv run python -m hotel_mlops.monitor                       (reportes + runs en MLflow)
-      uv run python -m hotel_mlops.monitor --register-challenger (además registra el modelo
-                                                                  reentrenado como alias 'challenger')
+      uv run python -m hotel_mlops.monitor --register-challenger (además guarda el modelo
+                                                                  reentrenado y lo registra
+                                                                  con alias 'challenger')
 
 Evalúa la versión con alias `production` y deja:
   reports/drift/*.csv, *.png, umbrales.json, resumen.json
@@ -155,13 +156,27 @@ def concept_drift(model, family, params, df, parts, prod) -> tuple[dict, pd.Data
     table["psi_scores"] = real.psi_scores  # igual en ambos escenarios: las entradas no cambian
 
     alarm = rule.first_alarm(sim.roc_auc.tolist())
-    retrained = None
+    retrained, alternatives = None, {}
     if alarm is not None:
         window = sim_batches[alarm - rule.window + 1 : alarm + 1]
         print(f"Alarma en lote {alarm}: reentrenando con los lotes {alarm - rule.window + 1}-{alarm}...")
         retrained = build_pipeline(family, params).fit(*D.xy(pd.concat(window)))
         after = batch_table(retrained, sim_batches[alarm + 1 :], ref_scores)
         table.loc[table.batch > alarm, "auc_reentrenado"] = after.roc_auc.to_numpy()
+        # Alternativas de ventana, para justificar la elegida (mismos lotes posteriores)
+        reference = pd.concat(parts.values())
+        options = {
+            "historico_completo_mas_2017": pd.concat([reference, *sim_batches[: alarm + 1]]),
+            "solo_2017_hasta_alarma": pd.concat(sim_batches[: alarm + 1]),
+        }
+        alternatives = {
+            name: float(
+                batch_table(
+                    build_pipeline(family, params).fit(*D.xy(d)), sim_batches[alarm + 1 :], ref_scores
+                ).roc_auc.mean()
+            )
+            for name, d in options.items()
+        }
 
     table.to_csv(OUT / "concept_drift_lotes.csv", index=False)
     plot_concept(table, rule, bt, alarm, OUT / "concept_drift.png")
@@ -190,6 +205,7 @@ def concept_drift(model, family, params, df, parts, prod) -> tuple[dict, pd.Data
             "auc_reentrenado_post_alarma": float(table.auc_reentrenado[post].mean())
             if alarm is not None
             else None,
+            "auc_alternativas_de_ventana": alternatives,
         },
     }
     return summary, table, retrained
@@ -292,7 +308,7 @@ def log_to_mlflow(mv, dd: dict, cd: dict, table: pd.DataFrame, retrained, family
         mlflow.log_artifact(OUT / "concept_drift.png")
         mlflow.log_artifact(OUT / "resumen.json")
 
-    if retrained is None:
+    if retrained is None or not register:  # el modelo reentrenado solo se guarda si se va a registrar
         return
     with mlflow.start_run(
         run_name="reentrenamiento-simulado",

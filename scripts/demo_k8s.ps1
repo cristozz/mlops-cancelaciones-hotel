@@ -26,13 +26,14 @@ $Root = Split-Path -Parent $PSScriptRoot
 $OutDir = Join-Path $Root "evidencias\k8s"
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
-$script:LogFile = $null
+$script:Buffer = New-Object System.Collections.Generic.List[string]
 
-# Escribe en consola y en el archivo de evidencia (Start-Transcript de PS 5.1 no captura
-# la salida de ejecutables como kubectl, por eso se registra explicitamente).
+# Escribe en consola y acumula para el archivo de evidencia (Start-Transcript de PS 5.1 no
+# captura la salida de ejecutables como kubectl, por eso se registra explicitamente).
+# El archivo se escribe una sola vez al final de cada demo.
 function Log([string]$text) {
     Write-Host $text
-    if ($script:LogFile) { Add-Content -Path $script:LogFile -Value $text -Encoding UTF8 }
+    $script:Buffer.Add($text)
 }
 function Write-Title($text) { Log ""; Log "=== $text ===" }
 # Muestra el comando (como en una terminal) y registra su salida.
@@ -138,7 +139,8 @@ function Show-Actualizacion {
 
 $demos = if ($Demo -eq "todo") { @("replicas", "balanceo", "autorreparacion", "escalado") } else { @($Demo) }
 foreach ($d in $demos) {
-    $script:LogFile = Join-Path $OutDir ("{0}_{1}.txt" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $d)
+    $file = Join-Path $OutDir ("{0}_{1}.txt" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $d)
+    $script:Buffer.Clear()
     Log "# Demo: $d | fecha: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') | contexto: $(kubectl config current-context) | commit: $(git -C $Root rev-parse --short HEAD)"
     switch ($d) {
         "replicas" { Show-Replicas }
@@ -147,6 +149,6 @@ foreach ($d in $demos) {
         "escalado" { Show-Escalado }
         "actualizacion" { Show-Actualizacion }
     }
-    Write-Host "Evidencia guardada en $script:LogFile" -ForegroundColor Green
-    $script:LogFile = $null
+    $script:Buffer | Out-File -FilePath $file -Encoding utf8
+    Write-Host "Evidencia guardada en $file" -ForegroundColor Green
 }

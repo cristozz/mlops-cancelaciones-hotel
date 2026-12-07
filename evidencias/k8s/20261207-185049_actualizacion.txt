@@ -1,0 +1,81 @@
+﻿# Demo: actualizacion | fecha: 2026-12-07 18:50:49 | contexto: docker-desktop | commit: 3d26b49
+
+=== 5. Rollout restart: los pods nuevos vuelven a resolver el alias del registro ===
+PS> uv run python -m hotel_mlops.register --set-alias 2
+Alias 'production' -> versión 2
+{
+  "model": "hotel-cancelacion-clf",
+  "aliases": {
+    "challenger": "3",
+    "production": "2"
+  },
+  "versions": [
+    {
+      "version": "1",
+      "run_id": "296c0c1253f143dfb5e8cb542a66dd82",
+      "tags": {
+        "model_family": "logreg",
+        "git_commit": "3d26b49b06",
+        "origen": "experimentacion",
+        "val_roc_auc": "0.8614",
+        "test_roc_auc": "0.8573"
+      },
+      "description": "Run logreg-C1.0 (296c0c1253f143dfb5e8cb542a66dd82). val_roc_auc=0.8614, test_roc_auc=0.8573."
+    },
+    {
+      "version": "2",
+      "run_id": "57ab235c4d6c445a8c7d34308393d9d6",
+      "tags": {
+        "model_family": "hist_gb",
+        "git_commit": "3d26b49b06",
+        "origen": "experimentacion",
+        "val_roc_auc": "0.9065",
+        "test_roc_auc": "0.9037"
+      },
+      "description": "Run hist_gb-learni0.03-maxite800-maxlea31-minsam40 (57ab235c4d6c445a8c7d34308393d9d6). val_roc_auc=0.9065, test_roc_auc=0.9037."
+    },
+    {
+      "version": "3",
+      "run_id": "f3666423ae8048d2ad48748633704381",
+      "tags": {
+        "model_family": "hist_gb",
+        "git_commit": "3d26b49b06",
+        "origen": "concept_drift_simulado",
+        "auc_post_alarma": "0.7841"
+      },
+      "description": "Run reentrenamiento-simulado (f3666423ae8048d2ad48748633704381). auc_post_alarma=0.7841."
+    }
+  ]
+}
+Version servida antes:
+
+
+pod           : hotel-api-95b57bb6c-nwbl2
+model_version : 1
+run_id        : 296c0c1253f143dfb5e8cb542a66dd82
+PS> kubectl -n hotel-mlops rollout restart deployment hotel-api
+deployment.apps/hotel-api restarted
+PS> kubectl -n hotel-mlops rollout status deployment hotel-api --timeout=240s
+Waiting for deployment "hotel-api" rollout to finish: 0 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "hotel-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "hotel-api" rollout to finish: 1 old replicas are pending termination...
+deployment "hotel-api" successfully rolled out
+Version servida despues:
+
+Count Name                      
+----- ----                      
+    7 hotel-api-67fd569ddb-g8dsl
+    2 hotel-api-67fd569ddb-jjj9x
+    1 hotel-api-67fd569ddb-wwb68
+
+
+pod           : hotel-api-67fd569ddb-g8dsl
+model_version : 2
+run_id        : 57ab235c4d6c445a8c7d34308393d9d6
+loaded_at     : 2026-12-07T22:51:29+00:00

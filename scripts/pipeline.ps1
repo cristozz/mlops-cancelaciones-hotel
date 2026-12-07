@@ -17,8 +17,12 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 
 function Invoke-Step([string]$name, [scriptblock]$cmd) {
     Write-Host "`n>>> $name" -ForegroundColor Cyan
+    # uv, docker y MLflow escriben progreso en stderr: no es error. Se decide por el codigo de salida.
+    $ErrorActionPreference = "Continue"
     & $cmd
-    if ($LASTEXITCODE -ne 0) { throw "Fallo el paso: $name (codigo $LASTEXITCODE)" }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($code -ne 0) { throw "Fallo el paso: $name (codigo $code)" }
 }
 
 Invoke-Step "1. Dependencias" { uv sync --frozen }
