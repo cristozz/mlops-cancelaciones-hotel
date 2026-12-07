@@ -15,7 +15,14 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from hotel_mlops import config as cfg
 
-SKOPS_TRUSTED_TYPES = ["numpy.dtype"]
+# skops (formato por defecto de MLflow 3) solo carga tipos auditados. Estos tres los genera
+# scikit-learn al entrenar nuestros propios modelos; los listamos explícitamente porque
+# somos el origen de los archivos (obtenidos con skops.io.get_untrusted_types).
+SKOPS_TRUSTED_TYPES = [
+    "numpy.dtype",
+    "sklearn.tree._tree.Tree",
+    "sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor",
+]
 
 # Requisitos que se guardan junto al modelo en MLflow: solo lo necesario para cargarlo.
 # Deben coincidir con services/api/requirements.txt (lo verifica tests/test_consistency.py).
