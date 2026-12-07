@@ -6,7 +6,8 @@ Uso (desde la raiz del repo):
   .\scripts\demo_k8s.ps1 -Demo balanceo
   .\scripts\demo_k8s.ps1 -Demo autorreparacion
   .\scripts\demo_k8s.ps1 -Demo escalado
-  .\scripts\demo_k8s.ps1 -Demo actualizacion    # rollout restart sin cortes (p.ej. tras mover el alias)
+  .\scripts\demo_k8s.ps1 -Demo actualizacion                # rollout restart sin cortes
+  .\scripts\demo_k8s.ps1 -Demo actualizacion -Version 1     # mueve 'production' a v1 (rollback) y recarga
   .\scripts\demo_k8s.ps1 -Demo todo
 
 Nota: el script evita tildes a proposito (PowerShell 5.1 lee los .ps1 sin BOM como ANSI).
@@ -15,7 +16,8 @@ param(
     [ValidateSet("replicas", "balanceo", "autorreparacion", "escalado", "actualizacion", "todo")]
     [string]$Demo = "todo",
     [string]$Url = "http://localhost:30080",
-    [int]$Peticiones = 30
+    [int]$Peticiones = 30,
+    [string]$Version = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,7 +38,10 @@ function Write-Title($text) { Log ""; Log "=== $text ===" }
 # Muestra el comando (como en una terminal) y registra su salida.
 function Run([string]$cmd) {
     Log "PS> $cmd"
-    $out = Invoke-Expression $cmd 2>&1 | Out-String -Width 200
+    # En PS 5.1, stderr redirigido de un ejecutable se vuelve error terminante con "Stop".
+    $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    $out = Invoke-Expression $cmd 2>&1 | ForEach-Object { "$_" } | Out-String -Width 200
+    $ErrorActionPreference = $prev
     Log $out.TrimEnd()
 }
 
@@ -119,6 +124,9 @@ function Show-Escalado {
 
 function Show-Actualizacion {
     Write-Title "5. Rollout restart: los pods nuevos vuelven a resolver el alias del registro"
+    if ($Version) {
+        Run "uv run python -m hotel_mlops.register --set-alias $Version"
+    }
     Log "Version servida antes:"
     Log (Invoke-RestMethod "$Url/info" -DisableKeepAlive | Format-List pod, model_version, run_id | Out-String).TrimEnd()
     Run "kubectl -n $Ns rollout restart deployment hotel-api"

@@ -1,0 +1,48 @@
+# Integración continua: en cada push/PR verifica calidad de código, pruebas de drift y
+# que las imágenes construyan y arranquen sin pasos manuales.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.3"
+          enable-cache: true
+      - name: Dependencias (exactamente las de uv.lock)
+        run: uv sync --frozen
+      - name: Lint y formato
+        run: |
+          uv run ruff check src tests services
+          uv run ruff format --check src tests services
+      - name: requirements.txt de los servicios sincronizados con uv.lock
+        run: |
+          uv export -q --only-group api --no-hashes --no-emit-project --no-header | diff <(grep -v '^#' services/api/requirements.txt) -
+          uv export -q --only-group ui --no-hashes --no-emit-project --no-header | diff <(grep -v '^#' services/ui/requirements.txt) -
+      - name: Datos (descarga verificada por SHA-256)
+        run: uv run python -m hotel_mlops.data
+      - name: Pruebas (datos, data drift, concept drift, API, consistencia)
+        run: uv run pytest -v
+
+  docker:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imágenes
+        run: |
+          docker build -t hotel-api:ci services/api
+          docker build -t hotel-ui:ci services/ui
+      - name: Arranque sin pasos manuales (sin MLflow, /ready debe responder 503)
+        run: |
+          docker run -d --name api -p 8000:8000 -e MLFLOW_TRACKING_URI=http://127.0.0.1:9 hotel-api:ci
+          for i in $(seq 1 20); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf localhost:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/ready)" = "503"
+          docker logs api | tail -5
