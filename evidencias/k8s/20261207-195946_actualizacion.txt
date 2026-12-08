@@ -1,4 +1,4 @@
-﻿# Demo: actualizacion | fecha: 2026-12-07 18:50:49 | contexto: docker-desktop | commit: 3d26b49
+﻿# Demo: actualizacion | fecha: 2026-12-07 19:59:46 | contexto: docker-desktop | commit: 9b0d31a
 
 === 5. Rollout restart: los pods nuevos vuelven a resolver el alias del registro ===
 PS> uv run python -m hotel_mlops.register --set-alias 2
@@ -15,7 +15,7 @@ Alias 'production' -> versión 2
       "run_id": "296c0c1253f143dfb5e8cb542a66dd82",
       "tags": {
         "model_family": "logreg",
-        "git_commit": "3d26b49b06",
+        "git_commit": "c58e504ecd",
         "origen": "experimentacion",
         "val_roc_auc": "0.8614",
         "test_roc_auc": "0.8573"
@@ -27,7 +27,7 @@ Alias 'production' -> versión 2
       "run_id": "57ab235c4d6c445a8c7d34308393d9d6",
       "tags": {
         "model_family": "hist_gb",
-        "git_commit": "3d26b49b06",
+        "git_commit": "c58e504ecd",
         "origen": "experimentacion",
         "val_roc_auc": "0.9065",
         "test_roc_auc": "0.9037"
@@ -39,7 +39,7 @@ Alias 'production' -> versión 2
       "run_id": "f3666423ae8048d2ad48748633704381",
       "tags": {
         "model_family": "hist_gb",
-        "git_commit": "3d26b49b06",
+        "git_commit": "c58e504ecd",
         "origen": "concept_drift_simulado",
         "auc_post_alarma": "0.7841"
       },
@@ -50,13 +50,12 @@ Alias 'production' -> versión 2
 Version servida antes:
 
 
-pod           : hotel-api-95b57bb6c-nwbl2
+pod           : hotel-api-85b84cb56b-r72hx
 model_version : 1
 run_id        : 296c0c1253f143dfb5e8cb542a66dd82
 PS> kubectl -n hotel-mlops rollout restart deployment hotel-api
 deployment.apps/hotel-api restarted
 PS> kubectl -n hotel-mlops rollout status deployment hotel-api --timeout=240s
-Waiting for deployment "hotel-api" rollout to finish: 0 out of 3 new replicas have been updated...
 Waiting for deployment "hotel-api" rollout to finish: 1 out of 3 new replicas have been updated...
 Waiting for deployment "hotel-api" rollout to finish: 1 out of 3 new replicas have been updated...
 Waiting for deployment "hotel-api" rollout to finish: 1 out of 3 new replicas have been updated...
@@ -70,12 +69,12 @@ Version servida despues:
 
 Count Name                      
 ----- ----                      
-    7 hotel-api-67fd569ddb-g8dsl
-    2 hotel-api-67fd569ddb-jjj9x
-    1 hotel-api-67fd569ddb-wwb68
+    2 hotel-api-7975c76cdc-58sxc
+    2 hotel-api-7975c76cdc-b4flw
+    6 hotel-api-7975c76cdc-np9vm
 
 
-pod           : hotel-api-67fd569ddb-g8dsl
+pod           : hotel-api-7975c76cdc-np9vm
 model_version : 2
 run_id        : 57ab235c4d6c445a8c7d34308393d9d6
-loaded_at     : 2026-12-07T22:51:29+00:00
+loaded_at     : 2026-12-08T00:00:12+00:00

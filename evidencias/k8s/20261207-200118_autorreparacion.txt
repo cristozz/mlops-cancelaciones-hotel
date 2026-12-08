@@ -1,0 +1,187 @@
+﻿# Demo: autorreparacion | fecha: 2026-12-07 20:01:18 | contexto: docker-desktop | commit: 9b0d31a
+
+=== 3. Autorreparacion: borrar un pod mientras se envian peticiones ===
+Pods antes:
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-7975c76cdc-58sxc   1/1     Running   0          48s
+hotel-api-7975c76cdc-b4flw   1/1     Running   0          69s
+hotel-api-7975c76cdc-np9vm   1/1     Running   0          84s
+Hora del borrado: 20:01:22.470
+PS> kubectl -n hotel-mlops delete pod hotel-api-7975c76cdc-58sxc --wait=false
+pod "hotel-api-7975c76cdc-58sxc" deleted from hotel-mlops namespace
+
+[+4s]
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS        RESTARTS   AGE
+hotel-api-7975c76cdc-58sxc   1/1     Terminating   0          52s
+hotel-api-7975c76cdc-b4flw   1/1     Running       0          73s
+hotel-api-7975c76cdc-np9vm   1/1     Running       0          88s
+hotel-api-7975c76cdc-vnb6k   0/1     Running       0          4s
+
+[+8s]
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-7975c76cdc-b4flw   1/1     Running   0          78s
+hotel-api-7975c76cdc-np9vm   1/1     Running   0          93s
+hotel-api-7975c76cdc-vnb6k   0/1     Running   0          9s
+
+[+12s]
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-7975c76cdc-b4flw   1/1     Running   0          82s
+hotel-api-7975c76cdc-np9vm   1/1     Running   0          97s
+hotel-api-7975c76cdc-vnb6k   0/1     Running   0          13s
+
+[+16s]
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-7975c76cdc-b4flw   1/1     Running   0          86s
+hotel-api-7975c76cdc-np9vm   1/1     Running   0          101s
+hotel-api-7975c76cdc-vnb6k   1/1     Running   0          17s
+
+[+20s]
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-7975c76cdc-b4flw   1/1     Running   0          90s
+hotel-api-7975c76cdc-np9vm   1/1     Running   0          105s
+hotel-api-7975c76cdc-vnb6k   1/1     Running   0          21s
+
+[+24s]
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-7975c76cdc-b4flw   1/1     Running   0          94s
+hotel-api-7975c76cdc-np9vm   1/1     Running   0          109s
+hotel-api-7975c76cdc-vnb6k   1/1     Running   0          25s
+
+=== Peticiones durante la prueba: 120 | OK: 120 | errores: 0 ===
+Registro completo de peticiones (hora, resultado, pod que respondio):
+20:01:19.384 OK    hotel-api-7975c76cdc-np9vm
+20:01:19.783 OK    hotel-api-7975c76cdc-np9vm
+20:01:20.028 OK    hotel-api-7975c76cdc-58sxc
+20:01:20.334 OK    hotel-api-7975c76cdc-58sxc
+20:01:20.567 OK    hotel-api-7975c76cdc-b4flw
+20:01:20.886 OK    hotel-api-7975c76cdc-b4flw
+20:01:21.146 OK    hotel-api-7975c76cdc-np9vm
+20:01:21.467 OK    hotel-api-7975c76cdc-58sxc
+20:01:21.719 OK    hotel-api-7975c76cdc-np9vm
+20:01:21.984 OK    hotel-api-7975c76cdc-b4flw
+20:01:22.250 OK    hotel-api-7975c76cdc-58sxc
+20:01:22.502 OK    hotel-api-7975c76cdc-b4flw
+20:01:22.769 OK    hotel-api-7975c76cdc-np9vm
+20:01:23.022 OK    hotel-api-7975c76cdc-np9vm
+20:01:23.271 OK    hotel-api-7975c76cdc-np9vm
+20:01:23.553 OK    hotel-api-7975c76cdc-np9vm
+20:01:23.800 OK    hotel-api-7975c76cdc-np9vm
+20:01:24.054 OK    hotel-api-7975c76cdc-np9vm
+20:01:24.287 OK    hotel-api-7975c76cdc-np9vm
+20:01:24.535 OK    hotel-api-7975c76cdc-np9vm
+20:01:24.771 OK    hotel-api-7975c76cdc-np9vm
+20:01:25.021 OK    hotel-api-7975c76cdc-np9vm
+20:01:25.270 OK    hotel-api-7975c76cdc-b4flw
+20:01:25.505 OK    hotel-api-7975c76cdc-b4flw
+20:01:25.738 OK    hotel-api-7975c76cdc-b4flw
+20:01:25.989 OK    hotel-api-7975c76cdc-np9vm
+20:01:26.239 OK    hotel-api-7975c76cdc-np9vm
+20:01:26.491 OK    hotel-api-7975c76cdc-b4flw
+20:01:26.737 OK    hotel-api-7975c76cdc-np9vm
+20:01:26.990 OK    hotel-api-7975c76cdc-b4flw
+20:01:27.240 OK    hotel-api-7975c76cdc-b4flw
+20:01:27.470 OK    hotel-api-7975c76cdc-np9vm
+20:01:27.707 OK    hotel-api-7975c76cdc-b4flw
+20:01:27.957 OK    hotel-api-7975c76cdc-np9vm
+20:01:28.208 OK    hotel-api-7975c76cdc-b4flw
+20:01:28.476 OK    hotel-api-7975c76cdc-b4flw
+20:01:28.709 OK    hotel-api-7975c76cdc-np9vm
+20:01:28.958 OK    hotel-api-7975c76cdc-np9vm
+20:01:29.209 OK    hotel-api-7975c76cdc-b4flw
+20:01:29.463 OK    hotel-api-7975c76cdc-b4flw
+20:01:29.724 OK    hotel-api-7975c76cdc-b4flw
+20:01:29.974 OK    hotel-api-7975c76cdc-b4flw
+20:01:30.225 OK    hotel-api-7975c76cdc-b4flw
+20:01:30.493 OK    hotel-api-7975c76cdc-np9vm
+20:01:30.725 OK    hotel-api-7975c76cdc-np9vm
+20:01:30.979 OK    hotel-api-7975c76cdc-b4flw
+20:01:31.292 OK    hotel-api-7975c76cdc-b4flw
+20:01:31.528 OK    hotel-api-7975c76cdc-b4flw
+20:01:31.761 OK    hotel-api-7975c76cdc-np9vm
+20:01:31.994 OK    hotel-api-7975c76cdc-np9vm
+20:01:32.228 OK    hotel-api-7975c76cdc-np9vm
+20:01:32.481 OK    hotel-api-7975c76cdc-b4flw
+20:01:32.728 OK    hotel-api-7975c76cdc-np9vm
+20:01:32.963 OK    hotel-api-7975c76cdc-np9vm
+20:01:33.215 OK    hotel-api-7975c76cdc-b4flw
+20:01:33.462 OK    hotel-api-7975c76cdc-np9vm
+20:01:33.730 OK    hotel-api-7975c76cdc-b4flw
+20:01:33.963 OK    hotel-api-7975c76cdc-np9vm
+20:01:34.197 OK    hotel-api-7975c76cdc-np9vm
+20:01:34.430 OK    hotel-api-7975c76cdc-np9vm
+20:01:34.697 OK    hotel-api-7975c76cdc-b4flw
+20:01:34.947 OK    hotel-api-7975c76cdc-b4flw
+20:01:35.198 OK    hotel-api-7975c76cdc-b4flw
+20:01:35.498 OK    hotel-api-7975c76cdc-b4flw
+20:01:35.732 OK    hotel-api-7975c76cdc-np9vm
+20:01:35.965 OK    hotel-api-7975c76cdc-np9vm
+20:01:36.206 OK    hotel-api-7975c76cdc-np9vm
+20:01:36.467 OK    hotel-api-7975c76cdc-np9vm
+20:01:36.699 OK    hotel-api-7975c76cdc-np9vm
+20:01:36.950 OK    hotel-api-7975c76cdc-vnb6k
+20:01:37.248 OK    hotel-api-7975c76cdc-b4flw
+20:01:37.482 OK    hotel-api-7975c76cdc-np9vm
+20:01:37.736 OK    hotel-api-7975c76cdc-np9vm
+20:01:37.983 OK    hotel-api-7975c76cdc-b4flw
+20:01:38.250 OK    hotel-api-7975c76cdc-np9vm
+20:01:38.484 OK    hotel-api-7975c76cdc-b4flw
+20:01:38.718 OK    hotel-api-7975c76cdc-np9vm
+20:01:38.969 OK    hotel-api-7975c76cdc-np9vm
+20:01:39.220 OK    hotel-api-7975c76cdc-np9vm
+20:01:39.502 OK    hotel-api-7975c76cdc-np9vm
+20:01:39.735 OK    hotel-api-7975c76cdc-vnb6k
+20:01:39.969 OK    hotel-api-7975c76cdc-b4flw
+20:01:40.203 OK    hotel-api-7975c76cdc-vnb6k
+20:01:40.436 OK    hotel-api-7975c76cdc-np9vm
+20:01:40.708 OK    hotel-api-7975c76cdc-b4flw
+20:01:40.970 OK    hotel-api-7975c76cdc-vnb6k
+20:01:41.205 OK    hotel-api-7975c76cdc-b4flw
+20:01:41.470 OK    hotel-api-7975c76cdc-vnb6k
+20:01:41.739 OK    hotel-api-7975c76cdc-b4flw
+20:01:42.005 OK    hotel-api-7975c76cdc-b4flw
+20:01:42.257 OK    hotel-api-7975c76cdc-np9vm
+20:01:42.521 OK    hotel-api-7975c76cdc-b4flw
+20:01:42.772 OK    hotel-api-7975c76cdc-np9vm
+20:01:43.004 OK    hotel-api-7975c76cdc-vnb6k
+20:01:43.242 OK    hotel-api-7975c76cdc-vnb6k
+20:01:43.507 OK    hotel-api-7975c76cdc-vnb6k
+20:01:43.773 OK    hotel-api-7975c76cdc-np9vm
+20:01:44.006 OK    hotel-api-7975c76cdc-vnb6k
+20:01:44.274 OK    hotel-api-7975c76cdc-vnb6k
+20:01:44.522 OK    hotel-api-7975c76cdc-vnb6k
+20:01:44.826 OK    hotel-api-7975c76cdc-vnb6k
+20:01:45.060 OK    hotel-api-7975c76cdc-vnb6k
+20:01:45.308 OK    hotel-api-7975c76cdc-np9vm
+20:01:45.558 OK    hotel-api-7975c76cdc-b4flw
+20:01:45.811 OK    hotel-api-7975c76cdc-b4flw
+20:01:46.078 OK    hotel-api-7975c76cdc-vnb6k
+20:01:46.343 OK    hotel-api-7975c76cdc-np9vm
+20:01:46.578 OK    hotel-api-7975c76cdc-np9vm
+20:01:46.829 OK    hotel-api-7975c76cdc-b4flw
+20:01:47.110 OK    hotel-api-7975c76cdc-np9vm
+20:01:47.343 OK    hotel-api-7975c76cdc-np9vm
+20:01:47.593 OK    hotel-api-7975c76cdc-b4flw
+20:01:47.827 OK    hotel-api-7975c76cdc-b4flw
+20:01:48.078 OK    hotel-api-7975c76cdc-np9vm
+20:01:48.311 OK    hotel-api-7975c76cdc-b4flw
+20:01:48.530 OK    hotel-api-7975c76cdc-b4flw
+20:01:48.763 OK    hotel-api-7975c76cdc-vnb6k
+20:01:49.011 OK    hotel-api-7975c76cdc-np9vm
+20:01:49.248 OK    hotel-api-7975c76cdc-vnb6k
+20:01:49.514 OK    hotel-api-7975c76cdc-b4flw
+
+Pods que respondieron:
+
+Count Name                      
+----- ----                      
+   55 hotel-api-7975c76cdc-np9vm
+    4 hotel-api-7975c76cdc-58sxc
+   45 hotel-api-7975c76cdc-b4flw
+   16 hotel-api-7975c76cdc-vnb6k

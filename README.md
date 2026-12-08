@@ -104,7 +104,7 @@ Cada demo guarda su salida en `evidencias/k8s/`.
 | ROC-AUC validación / test | 0,9065 / 0,9037 (partición por grupos, sin fuga de duplicados) |
 | ROC-AUC esperado fuera de tiempo | 0,816 ± 0,031 (backtest jul–dic 2016) |
 | Réplicas / balanceo | 3 pods `Running`; peticiones repartidas entre los 3 |
-| Autorreparación | Pod borrado con tráfico en curso: 120/120 peticiones OK |
+| Autorreparación | Pod borrado con tráfico en curso: 120/120 peticiones OK en 2 de 3 ejecuciones; en la otra, 2 *timeouts* al inicio (ver `evidencias/README.md`) |
 | Data drift | Lote sano: verde. Lote con deriva inyectada: rojo en las 3 variables alteradas |
 | Concept drift simulado | Alarma 3 lotes después de iniciado el cambio; reentrenar recupera ROC-AUC de 0,61 a 0,78 |
 

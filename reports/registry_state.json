@@ -10,7 +10,7 @@
       "run_id": "296c0c1253f143dfb5e8cb542a66dd82",
       "tags": {
         "model_family": "logreg",
-        "git_commit": "3d26b49b06",
+        "git_commit": "c58e504ecd",
         "origen": "experimentacion",
         "val_roc_auc": "0.8614",
         "test_roc_auc": "0.8573"
@@ -22,7 +22,7 @@
       "run_id": "57ab235c4d6c445a8c7d34308393d9d6",
       "tags": {
         "model_family": "hist_gb",
-        "git_commit": "3d26b49b06",
+        "git_commit": "c58e504ecd",
         "origen": "experimentacion",
         "val_roc_auc": "0.9065",
         "test_roc_auc": "0.9037"
@@ -34,7 +34,7 @@
       "run_id": "f3666423ae8048d2ad48748633704381",
       "tags": {
         "model_family": "hist_gb",
-        "git_commit": "3d26b49b06",
+        "git_commit": "c58e504ecd",
         "origen": "concept_drift_simulado",
         "auc_post_alarma": "0.7841"
       },

@@ -93,6 +93,7 @@ function Show-Autorreparacion {
     Start-Sleep -Seconds 3
     $victim = (kubectl -n $Ns get pods -l app=hotel-api -o jsonpath="{.items[0].metadata.name}")
     Log "Pods antes:"; Run "kubectl -n $Ns get pods -l app=hotel-api"
+    Log ("Hora del borrado: " + (Get-Date).ToString("HH:mm:ss.fff"))
     Run "kubectl -n $Ns delete pod $victim --wait=false"
     for ($k = 0; $k -lt 6; $k++) {
         Start-Sleep -Seconds 4

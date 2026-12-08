@@ -1,0 +1,37 @@
+﻿# Demo: escalado | fecha: 2026-12-07 19:58:05 | contexto: docker-desktop | commit: 9b0d31a
+
+=== 4. Escalado 3 -> 5 replicas ===
+PS> kubectl -n hotel-mlops scale deployment hotel-api --replicas=5
+deployment.apps/hotel-api scaled
+PS> kubectl -n hotel-mlops rollout status deployment hotel-api --timeout=180s
+Waiting for deployment "hotel-api" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "hotel-api" rollout to finish: 4 of 5 updated replicas are available...
+deployment "hotel-api" successfully rolled out
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-6544db77b4-8qrzj   1/1     Running   0          58m
+hotel-api-6544db77b4-bvdwx   1/1     Running   0          61s
+hotel-api-6544db77b4-f4btn   1/1     Running   0          58m
+hotel-api-6544db77b4-kcrgm   1/1     Running   0          27s
+hotel-api-6544db77b4-rrcmr   1/1     Running   0          27s
+Distribucion con 5 replicas:
+
+Count Name                      
+----- ----                      
+   10 hotel-api-6544db77b4-8qrzj
+   14 hotel-api-6544db77b4-bvdwx
+    6 hotel-api-6544db77b4-f4btn
+    5 hotel-api-6544db77b4-kcrgm
+   15 hotel-api-6544db77b4-rrcmr
+
+=== Escalado 5 -> 3 replicas ===
+PS> kubectl -n hotel-mlops scale deployment hotel-api --replicas=3
+deployment.apps/hotel-api scaled
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api
+NAME                         READY   STATUS    RESTARTS   AGE
+hotel-api-6544db77b4-8qrzj   1/1     Running   0          59m
+hotel-api-6544db77b4-bvdwx   1/1     Running   0          74s
+hotel-api-6544db77b4-f4btn   1/1     Running   0          58m
+PS> kubectl -n hotel-mlops get deployment hotel-api
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+hotel-api   3/3     3            3           112m

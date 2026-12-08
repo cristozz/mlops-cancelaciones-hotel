@@ -14,5 +14,4 @@ Trabajo **individual**: todos los componentes los construyó un único integrant
 | Interfaz (extra) | Christofer Toledo Luna | `services/ui/` |
 | Documentación e informe | Christofer Toledo Luna | `README.md`, `docs/`, `informe/` |
 
-El historial de commits sigue el orden de las fases (`git log --oneline`). Los commits
-incluyen la línea `Co-Authored-By` del asistente de IA (Claude) usado como apoyo durante el desarrollo.
+El historial de commits sigue el orden de las fases (`git log --oneline`).

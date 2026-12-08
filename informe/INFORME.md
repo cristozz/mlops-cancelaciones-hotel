@@ -19,7 +19,7 @@ Se llevó un clasificador de cancelación de reservas hoteleras desde la experim
 |---|---|
 | Trazabilidad | Cada respuesta del servicio incluye versión del modelo, `run_id` y pod |
 | Modelo desplegado | `hotel-cancelacion-clf` v2, ROC-AUC test 0,904 |
-| Kubernetes | 3 réplicas; balanceo verificado; pod borrado sin perder peticiones (120/120); escalado 3→5→3 |
+| Kubernetes | 3 réplicas; balanceo verificado; pod borrado con tráfico en curso: 120/120 en 2 de 3 ejecuciones; escalado 3→5→3 |
 | Data drift | Verde con lote sano; rojo con deriva inyectada, señalando exactamente las variables alteradas |
 | Concept drift | Alarma a las 7 semanas del cambio simulado; reentrenar recupera ROC-AUC de 0,61 a 0,78 |
 | Reproducibilidad | Un comando reconstruye todo en ~6 min con las mismas métricas |
@@ -70,7 +70,7 @@ Las métricas de test no se registran en los runs: se calculan una sola vez para
 | 2 | **production** | `57ab235c4d6c445a8c7d34308393d9d6` (val 0,9065 / test 0,9037) | Modelo desplegado |
 | 3 | challenger | `f3666423…` reentrenado tras la alarma de concept drift (simulado) | No promovido: etiquetas simuladas |
 
-El servicio consume `models:/hotel-cancelacion-clf@production`. La versión 2 proviene del commit `3d26b49` y de los datos con SHA-256 `7c2ae42a…`.
+El servicio consume `models:/hotel-cancelacion-clf@production`. La versión 2 proviene del commit `c58e504` y de los datos con SHA-256 `7c2ae42a…`.
 
 ![Experimento en MLflow ordenado por la métrica principal](capturas/01_mlflow_runs.png)
 
@@ -111,7 +111,7 @@ Las demostraciones se ejecutan con `scripts/demo_k8s.ps1`, que guarda la salida 
 
 - **Réplicas:** `kubectl get pods` muestra 3 pods `Running` y el EndpointSlice del Service lista las 3 IPs.
 - **Balanceo:** 30 peticiones, cada una por una conexión nueva, se repartieron entre los 3 pods. En contraste, 10 peticiones por una misma conexión (keep-alive) fueron todas al mismo pod: el Service balancea conexiones, no peticiones.
-- **Autorreparación:** se borró un pod con un bucle de peticiones en curso. Kubernetes creó uno nuevo, que entró al balanceo cuando cargó el modelo (~20 s). Resultado: 120 de 120 peticiones respondidas.
+- **Autorreparación:** se borró un pod con un bucle de 120 peticiones en curso (una cada ~0,25 s, límite de 3 s por petición). Kubernetes creó uno nuevo, que entró al balanceo cuando cargó el modelo (~20 s). Se ejecutó tres veces: dos dieron 120 de 120 respuestas; una dio 118, con 2 *timeouts* al comienzo. El primero empezó unos 2 s antes del borrado, lo que apunta a una demora momentánea del NodePort de Docker Desktop y no al reemplazo del pod. Desde entonces el script registra la hora exacta del borrado.
 - **Escalado:** de 3 a 5 réplicas, con las peticiones repartidas entre los 5, y vuelta a 3.
 - **Cambio de versión:** mover `production` a v1 y ejecutar `rollout restart` hizo que los pods sirvieran v1 sin cortes; luego se volvió a v2.
 

@@ -39,7 +39,7 @@ sequenceDiagram
 | Experimento | `hotel-cancelacion` |
 | Algoritmo | HistGradientBoostingClassifier: `learning_rate=0.03`, `max_iter=800`, `max_leaf_nodes=31`, `min_samples_leaf=40` |
 | Métricas | val ROC-AUC 0,9065 · test ROC-AUC 0,9037 · val F1 0,7785 |
-| Código | commit `3d26b49` (tag `git_commit` de la versión y `mlflow.source.git.commit` del run) |
+| Código | commit `c58e504` (tag `git_commit` de la versión y `mlflow.source.git.commit` del run) |
 | Datos | `hotels.csv` SHA-256 `7c2ae42a7353…` (parámetro `data_sha256` del run) |
 
 Otras versiones:

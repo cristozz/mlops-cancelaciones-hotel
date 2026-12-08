@@ -1,0 +1,16 @@
+﻿# Demo: replicas | fecha: 2026-12-07 19:57:26 | contexto: docker-desktop | commit: 9b0d31a
+
+=== 1. Replicas en estado Running ===
+PS> kubectl -n hotel-mlops get deployment hotel-api
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+hotel-api   3/3     3            3           111m
+PS> kubectl -n hotel-mlops get pods -l app=hotel-api -o wide
+NAME                         READY   STATUS    RESTARTS   AGE   IP          NODE             NOMINATED NODE   READINESS GATES
+hotel-api-6544db77b4-5vfjf   1/1     Running   0          57m   10.1.0.76   docker-desktop   <none>           <none>
+hotel-api-6544db77b4-8qrzj   1/1     Running   0          57m   10.1.0.74   docker-desktop   <none>           <none>
+hotel-api-6544db77b4-f4btn   1/1     Running   0          57m   10.1.0.75   docker-desktop   <none>           <none>
+
+=== Endpoints del Service (pods listos que reciben trafico) ===
+PS> kubectl -n hotel-mlops get endpointslices -l kubernetes.io/service-name=hotel-api
+NAME              ADDRESSTYPE   PORTS   ENDPOINTS                       AGE
+hotel-api-sw2qd   IPv4          8000    10.1.0.74,10.1.0.75,10.1.0.76   111m

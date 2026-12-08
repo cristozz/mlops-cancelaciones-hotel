@@ -33,7 +33,7 @@ Una terminal PowerShell en la raíz del repositorio.
 | 4:00 | Registry: v1, v2 y v3 con sus alias | `production` → v2; descripción con run y métricas; tag `git_commit` |
 | 5:00 | `services/api/Dockerfile` | Imagen propia, versiones fijas, no root; el modelo NO está en la imagen: se carga por alias |
 | 6:00 | `demo_k8s.ps1 -Demo replicas` y `balanceo` | 3 pods `Running`; cada respuesta trae el nombre del pod; contraste con keep-alive |
-| 7:30 | `demo_k8s.ps1 -Demo autorreparacion` | Se borra un pod con tráfico en curso: Kubernetes crea otro y no se pierde ninguna petición (readiness + preStop) |
+| 7:30 | `demo_k8s.ps1 -Demo autorreparacion` | Se borra un pod con tráfico en curso: Kubernetes crea otro y el servicio sigue respondiendo (readiness + preStop) |
 | 8:30 | `demo_k8s.ps1 -Demo escalado` | De 3 a 5 réplicas y vuelta a 3 |
 | 9:30 | `uv run pytest tests/test_data_drift.py -v` | Verde con datos sanos, rojo con datos derivados; el umbral sale de una simulación |
 | 10:30 | Gráfico de concept drift | Umbral por backtest, alarma tras 3 lotes, reentreno con ventana; retraso de etiquetas |
@@ -156,6 +156,8 @@ que también es un contenedor. Sin MLflow arranca igual y `/ready` responde 503 
 **¿Por qué no se pierden peticiones al borrar un pod?** El pod borrado pasa a `Terminating`,
 sale de los endpoints y `preStop` espera 5 s antes de cerrar. El pod nuevo no recibe tráfico
 hasta que `/ready` confirma el modelo cargado.
+
+**¿Por qué una ejecución de autorreparación tuvo 2 errores?** Fueron *timeouts* de 3 s al comienzo, y el primero empezó antes de borrar el pod: apunta a una demora del NodePort de Docker Desktop, no a la autorreparación. Las otras dos ejecuciones dieron 120/120. Se dejó la evidencia tal cual; en producción el cliente reintentaría las peticiones fallidas.
 
 **¿Diferencia entre liveness y readiness?** Readiness decide si recibe tráfico (modelo
 cargado). Liveness decide si se reinicia (proceso vivo). Liveness no depende de MLflow: si
