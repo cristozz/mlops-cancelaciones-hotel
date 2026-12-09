@@ -13,6 +13,7 @@ Comprobar:
 - [ ] `curl.exe http://localhost:30080/info` → `"model_version":"2"`
 
 Pestañas abiertas en el navegador:
+0. La presentación: `presentacion/presentacion.pdf`
 1. MLflow, experimento `hotel-cancelacion`: http://localhost:5000
 2. Model Registry: http://localhost:5000/#/models/hotel-cancelacion-clf
 3. MLflow, experimento `hotel-cancelacion-monitoreo` → run `concept-drift`
@@ -20,27 +21,36 @@ Pestañas abiertas en el navegador:
 5. UI: http://localhost:30085
 6. `docs/DRIFT.md` con los dos gráficos
 
-Una terminal PowerShell en la raíz del repositorio.
+Una terminal PowerShell en la raíz del repositorio y, en VS Code (o GitHub), el notebook
+`notebooks/01_exploracion.ipynb` y `docs/RECORRIDO_CODIGO.md` para las preguntas sobre líneas concretas.
 
-## 2. Guion de la demo (~12 min)
+## 2. Guion
 
-| Min | Qué mostrar | Qué decir (idea central) |
+### Parte A: presentación (8 diapositivas, ~10 min)
+
+| Diap. | Tema | Idea central |
 |---|---|---|
-| 0:00 | README, diagrama | Predecimos cancelaciones; el foco es la ingeniería: trazabilidad, despliegue en alta disponibilidad y deriva |
-| 1:00 | MLflow: experimento `hotel-cancelacion` | 8 runs, mismos datos y semilla; cada run tiene una descripción con la pregunta que responde |
-| 2:00 | Ordenar por `val_roc_auc` y filtrar | Ver §3 |
-| 3:00 | Comparar runs | El ganador por ROC-AUC de validación; los 5 primeros están dentro del ruido (D5) |
-| 4:00 | Registry: v1, v2 y v3 con sus alias | `production` → v2; descripción con run y métricas; tag `git_commit` |
-| 5:00 | `services/api/Dockerfile` | Imagen propia, versiones fijas, no root; el modelo NO está en la imagen: se carga por alias |
-| 6:00 | `demo_k8s.ps1 -Demo replicas` y `balanceo` | 3 pods `Running`; cada respuesta trae el nombre del pod; contraste con keep-alive |
-| 7:30 | `demo_k8s.ps1 -Demo autorreparacion` | Se borra un pod con tráfico en curso: Kubernetes crea otro y el servicio sigue respondiendo (readiness + preStop) |
-| 8:30 | `demo_k8s.ps1 -Demo escalado` | De 3 a 5 réplicas y vuelta a 3 |
-| 9:30 | `uv run pytest tests/test_data_drift.py -v` | Verde con datos sanos, rojo con datos derivados; el umbral sale de una simulación |
-| 10:30 | Gráfico de concept drift | Umbral por backtest, alarma tras 3 lotes, reentreno con ventana; retraso de etiquetas |
-| 11:30 | UI → Predicción y Balanceo | Consumo real contra el Service dentro del clúster |
+| 1 | Problema | Predecir cancelaciones para decidir el *overbooking*; el foco es la ingeniería alrededor del modelo |
+| 2 | Dataset | Por qué este, 119.390 reservas, qué se asocia con cancelar, limpieza, fuga y duplicados |
+| 3 | Arquitectura | Dónde corre cada pieza y cuándo se construye: MLflow con Compose, API/UI con su Dockerfile, despliegue con kubectl |
+| 4 | MLflow | Por qué esos modelos, criterio de selección, versiones y alias (`production` / `challenger`) |
+| 5 | Kubernetes | Cómo despliega (apply → ReplicaSet → pods → readiness → Service) y resultados de las demos |
+| 6 | Data drift | KS y PSI, umbral calibrado, verde/rojo y deriva real 2017 |
+| 7 | Concept drift | Simulación, umbral por backtest, alarma, reentreno, challenger, retraso de etiquetas |
+| 8 | Cierre | Lecciones, limitaciones; se pasa a la demo |
 
-Si falta tiempo, se puede omitir la demo de escalado. Las demos siempre generan evidencia
-nueva en `evidencias/k8s/`.
+### Parte B: demo en vivo (~8 min)
+
+| Min | Qué mostrar | Qué decir |
+|---|---|---|
+| 0:00 | `notebooks/01_exploracion.ipynb` (secciones 4, 6 y 7) | Cómo se descubrieron los factores, la fuga y los duplicados que definieron el diseño |
+| 1:30 | MLflow: ordenar, comparar, registro | Ver §3; `production` → v2 con su run y su commit |
+| 3:00 | `demo_k8s.ps1 -Demo replicas` y `balanceo` | 3 pods `Running`; cada respuesta trae el pod; contraste con keep-alive |
+| 4:30 | `demo_k8s.ps1 -Demo autorreparacion` | Se borra un pod con tráfico en curso: Kubernetes crea otro y el servicio sigue respondiendo |
+| 5:30 | `uv run pytest tests/test_data_drift.py -v` | Verde con datos sanos, rojo con datos derivados |
+| 6:30 | UI → Predicción y Balanceo | Consumo real contra el Service dentro del clúster |
+
+Si falta tiempo, se omite la demo de escalado (la evidencia ya está en `evidencias/k8s/`).
 
 ## 3. MLflow en vivo: cómo hacer cada cosa
 
@@ -102,6 +112,59 @@ training** en el selector de arriba a la izquierda (no *GenAI*) y cerrar el pane
 
 ## 6. Preguntas probables
 
+### Preguntas tipo del docente (dataset, despliegue y código)
+
+**¿Por qué este dataset?** Tiene variables numéricas y categóricas, deriva real entre años y meses,
+y retraso de etiquetas natural (la cancelación se confirma al llegar, con una mediana de 69 días
+después de reservar). Bank Marketing o Adult casi no tienen deriva natural.
+
+**¿Cuántos registros y qué ingeniería aplicaste?** 119.390 reservas, 32 columnas, julio 2015 – agosto 2017.
+- **Limpieza** (→ 119.203 filas): nulos de `children`, `meal` "Undefined", tarifas imposibles, reservas sin huéspedes.
+- **Variables excluidas** (quedan 21): las que se conocen después de reservar o que contienen el resultado.
+- **Partición por grupos**, por las reservas duplicadas.
+- **Preprocesamiento dentro del pipeline:** imputación, escalado y *one-hot*.
+
+Todo eso se descubrió en el notebook (secciones 2, 6 y 7).
+
+**¿Hiciste exploración?** Sí: `notebooks/01_exploracion.ipynb`. Cada hallazgo termina en una decisión
+(tabla final del notebook). El pipeline reproducible está en `src/`; el notebook importa esas
+funciones para no duplicar lógica.
+
+**¿Dónde está su despliegue?** En el Kubernetes de Docker Desktop de esta máquina, namespace
+`hotel-mlops`: 3 pods de la API detrás del Service NodePort 30080, y la UI en el 30085.
+MLflow no está en el clúster: es un contenedor de Docker Compose en el puerto 5000
+(`kubectl -n hotel-mlops get pods,svc` y `docker ps`).
+
+**¿Usaste Compose o Dockerfile?** Los dos, para cosas distintas.
+- **Dockerfile:** *construye* nuestras imágenes (`services/api` y `services/ui`).
+- **Compose:** *arranca* MLflow con su imagen oficial, que no necesita Dockerfile propio.
+
+Detalle en ARQUITECTURA §2.
+
+**¿En qué momento se construyen las imágenes?** En el paso 7 de `pipeline.ps1`, con
+`docker build`, después del registro y antes del despliegue. Quedan en el Docker local, que el
+Kubernetes de Docker Desktop comparte. Solo se reconstruyen si cambia el código del servicio;
+cambiar de modelo no lo requiere.
+
+**¿Cómo despliega Kubernetes?** `kubectl apply -k k8s/` crea el Namespace, el ConfigMap, el
+Deployment y el Service. Luego:
+1. El Deployment crea un ReplicaSet, que mantiene 3 pods.
+2. Cada pod arranca el contenedor y descarga el modelo por alias.
+3. Cuando `/ready` responde 200, entra en los endpoints del Service y recibe tráfico.
+
+**¿Qué significa esta línea?** Ver `docs/RECORRIDO_CODIGO.md`: Compose, Dockerfile, manifiestos
+y fragmentos de Python explicados línea por línea.
+
+**¿Por qué esos modelos?**
+- **Regresión logística:** línea base interpretable. ¿Cuánto se gana con algo más complejo?
+- **Bosque aleatorio** y **HistGradientBoosting:** el notebook muestra relaciones no lineales (la cancelación sube por tramos con la anticipación) y combinaciones entre variables (el depósito *Non Refund* se concentra en grupos y agencias *offline*). Los árboles las capturan sin crear variables a mano.
+- **Por qué no XGBoost o redes:** el foco es la ingeniería, y HistGradientBoosting (de scikit-learn) rinde parecido sin otra dependencia. Ganó por ROC-AUC de validación.
+
+**¿Qué es el challenger?** El patrón *champion/challenger*:
+- `production` (*champion*) es el modelo que sirve.
+- `challenger` es un candidato: aquí, el modelo reentrenado tras la alarma de concept drift.
+- Se promueve solo si supera al de producción en lotes nuevos. Aquí no se promovió porque se entrenó con etiquetas simuladas.
+
 ### MLflow y el modelo
 
 **¿Qué representa cada run?** Una configuración de hiperparámetros entrenada con los mismos
@@ -125,7 +188,7 @@ versión nueva. La evidencia es `*_actualizacion.txt` (v2 → v1 → v2).
 **¿Por qué no pickle?** MLflow 3 usa skops, que no ejecuta código arbitrario al cargar; hay
 que declarar los tipos permitidos (`SKOPS_TRUSTED_TYPES`).
 
-**¿Qué fuga encontraste?** Un tercio de las filas son reservas idénticas (grupos). Con partición
+**¿Qué fuga encontraste?** El 41 % de las filas pertenece a grupos de reservas idénticas (un tercio, 33,6 %, son copias adicionales). Con partición
 aleatoria, la gemela de una fila de test estaba en train: ROC-AUC 0,98 en esas filas contra 0,85
 en el resto. Se corrigió con `GroupShuffleSplit`.
 

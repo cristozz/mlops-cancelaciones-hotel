@@ -12,6 +12,7 @@ Trabajo **individual**: todos los componentes los construyó un único integrant
 | Data drift y concept drift | Christofer Toledo Luna | `src/hotel_mlops/drift.py`, `concept.py`, `scenarios.py`, `monitor.py` |
 | Pruebas automatizadas y CI | Christofer Toledo Luna | `tests/`, `.github/workflows/ci.yml` |
 | Interfaz (extra) | Christofer Toledo Luna | `services/ui/` |
-| Documentación e informe | Christofer Toledo Luna | `README.md`, `docs/`, `informe/` |
+| Exploración de datos | Christofer Toledo Luna | `notebooks/01_exploracion.ipynb` |
+| Documentación, informe y presentación | Christofer Toledo Luna | `README.md`, `docs/`, `informe/`, `presentacion/` |
 
 El historial de commits sigue el orden de las fases (`git log --oneline`).

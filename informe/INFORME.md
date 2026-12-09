@@ -34,7 +34,11 @@ Se llevó un clasificador de cancelación de reservas hoteleras desde la experim
 
 **Partición:** las llegadas hasta 2016 forman el periodo de referencia (train 70 %, validación 15 %, test 15 %); las de 2017 simulan los datos de producción.
 
-**Hallazgo de fuga:** el 33,6 % de las filas son reservas idénticas (grupos). Con partición aleatoria, el 38,5 % de test tenía su gemela en train y el ROC-AUC se inflaba (0,98 en esas filas, 0,85 en el resto). Se corrigió con partición por grupos (`GroupShuffleSplit`), y las métricas reportadas ya no están infladas.
+La exploración inicial está en `notebooks/01_exploracion.ipynb`: cada hallazgo termina en una decisión del proyecto.
+
+![Tasa de cancelación según variables de la reserva (notebook de exploración)](../reports/eda/01_factores_cancelacion.png)
+
+**Hallazgo de fuga:** el 41 % de las filas pertenece a algún grupo de reservas idénticas; descontando la primera de cada grupo, el 33,6 % son copias. Con partición aleatoria, el 38,5 % de test tenía su gemela en train y el ROC-AUC se inflaba (0,98 en esas filas, 0,85 en el resto). Se corrigió con partición por grupos (`GroupShuffleSplit`), y las métricas reportadas ya no están infladas.
 
 ## 3. Fase 1: modelo, experimentación y MLflow
 

@@ -32,6 +32,8 @@ api = [
 ]
 dev = [
     "httpx==0.29.0",
+    "ipykernel==7.4.0",
+    "nbconvert==7.17.2",
     "pytest==9.2.0",
     "ruff==0.17.6",
 ]

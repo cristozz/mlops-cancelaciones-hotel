@@ -29,7 +29,27 @@ sequenceDiagram
     Pod-->>Cli: probabilidad + pod + versión + run_id
 ```
 
-## 2. Modelo desplegado y trazabilidad
+## 2. Qué se construye, cuándo y dónde
+
+Orden real de `scripts/pipeline.ps1` (cada fila indica la línea del script):
+
+| Paso | Qué ocurre | Comando | Dónde queda |
+|---|---|---|---|
+| 1. Servidor MLflow (l. 32) | **No se construye**: la primera vez Docker **descarga** la imagen oficial `ghcr.io/mlflow/mlflow:v3.18.0` (`docker-compose.yml`, l. 13) y arranca un contenedor | `docker compose up -d` | Contenedor `hotel-mlflow` en Docker, **fuera de Kubernetes**, puerto 5000. Datos en el volumen `mlflow_data` |
+| 2. Entrenar y registrar (l. 49–53) | 8 runs, versiones 1-3 y alias `production` / `challenger` | `train`, `register`, `monitor` | Dentro de MLflow |
+| 3. Imágenes API y UI (l. 54–55) | **Aquí se construyen**: `docker build` lee el `Dockerfile` de cada carpeta | `docker build -t hotel-api:1.0.0 services/api` y `docker build -t hotel-ui:1.0.1 services/ui` | Almacén de imágenes del Docker local. **No se suben a ningún registro** |
+| 4. Despliegue (l. 56–59) | `kubectl apply -k k8s/` crea Namespace, ConfigMap, Deployments y Services; los pods usan las imágenes del paso 3 (`k8s/api-deployment.yaml`, l. 26) | `kubectl apply -k k8s/` y `rollout restart` | Pods en el clúster de Docker Desktop, namespace `hotel-mlops` (API :30080, UI :30085) |
+| 5. Arranque de cada pod | El servicio resuelve el alias `production` y descarga ese modelo desde MLflow | automático (`services/api/app/main.py`, `load_from_registry`) | En la memoria del pod |
+
+- **Compose y Dockerfile hacen cosas distintas.** Compose *arranca* MLflow con una imagen ya hecha; el Dockerfile *construye* nuestras imágenes (API y UI).
+- **El clúster ve las imágenes sin subirlas a un registro.** Docker Desktop comparte su Docker con su Kubernetes, así que basta `imagePullPolicy: IfNotPresent`.
+- **La imagen no contiene el modelo**, así que podría construirse antes de entrenar. Lo que debe ir después del registro es el despliegue, porque los pods necesitan que exista el alias.
+- **Una imagen se reconstruye solo si cambia su código** (`main.py`, `Dockerfile` o `requirements.txt`). Para cambiar de modelo se mueve el alias y se reinician los pods.
+- **`levantar.ps1` no construye nada:** verifica que las imágenes existan, arranca MLflow y despliega.
+- **La CI de GitHub construye las imágenes solo para verificarlas**; no se usan para desplegar.
+- **MLflow no está dentro del clúster** porque el entrenamiento corre en la máquina local y necesita escribir en él. Así sus datos no dependen del ciclo de vida del clúster: un reinicio de Kubernetes no los borra. Los pods llegan a MLflow como `host.docker.internal:5000`.
+
+## 3. Modelo desplegado y trazabilidad
 
 | Campo | Valor |
 |---|---|
@@ -56,7 +76,7 @@ Estado exacto en `reports/registry_state.json` (se regenera con `register --stat
 run en MLflow tiene parámetros, métricas, datasets (con digest), commit de Git y el modelo →
 el commit reproduce el código y el SHA-256 garantiza los mismos datos.
 
-## 3. Decisiones
+## 4. Decisiones
 
 **D1. Dataset Hotel Booking Demand.** Tiene variables numéricas y categóricas (permite KS y PSI),
 deriva real entre años y meses, y un retraso de etiquetas natural: la cancelación se confirma
@@ -139,7 +159,7 @@ siempre el mismo pod.
 
 **D13. Umbrales de drift calibrados con los datos.** Ver [DRIFT.md](DRIFT.md).
 
-## 4. Limitaciones y qué cambiaría en producción real
+## 5. Limitaciones y qué cambiaría en producción real
 
 - **MLflow es un único contenedor con SQLite.** En producción: PostgreSQL + almacenamiento de objetos (S3/MinIO), autenticación y alta disponibilidad, porque los pods dependen de él al arrancar.
 - **Las imágenes son locales** (el clúster comparte el daemon de Docker). En producción: un registro de imágenes y etiquetas inmutables por commit.

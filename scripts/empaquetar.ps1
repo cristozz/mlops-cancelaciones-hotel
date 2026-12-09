@@ -11,7 +11,7 @@ if (Test-Path (Join-Path $root "entrega")) { Remove-Item (Join-Path $root "entre
 New-Item -ItemType Directory -Force $stage | Out-Null
 
 Copy-Item README.md $stage
-foreach ($dir in @("docs", "informe", "evidencias", "reports")) {
+foreach ($dir in @("docs", "informe", "evidencias", "reports", "notebooks", "presentacion")) {
     Copy-Item $dir (Join-Path $stage $dir) -Recurse
 }
 $commit = git rev-parse --short HEAD

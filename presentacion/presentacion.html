@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Predicción de cancelaciones hoteleras: ciclo MLOps completo</title>
+<!--
+  8 diapositivas 16:9. PDF:  powershell -ExecutionPolicy Bypass -File .\scripts\presentacion.ps1
+  Las imágenes salen de reports/ e informe/capturas/ (rutas relativas).
+-->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --ink: #191919; --muted: #5f5f5f; --line: #e3e3e3; --soft: #f4f7fb;
+    --blue: #257de0; --blue-dark: #1b5fae; --orange: #f47230; --green: #0f8a3a; --red: #c8352f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #888; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide {
+    width: 1280px; height: 720px; background: #fff; position: relative; overflow: hidden;
+    padding: 44px 56px 56px; margin: 0 auto 24px; page-break-after: always; break-after: page;
+    display: flex; flex-direction: column;
+  }
+  @media print { html, body { background: #fff; } .slide { margin: 0; } }
+  .kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+  h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 18px; font-weight: 700; }
+  h2 { font-size: 17px; margin: 0 0 8px; font-weight: 700; }
+  p, li { font-size: 15.5px; line-height: 1.45; }
+  ul { padding-left: 20px; } li { margin-bottom: 5px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  code { font-family: Consolas, monospace; font-size: .92em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  .footer {
+    position: absolute; left: 56px; right: 56px; bottom: 20px; display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px;
+  }
+  .cols { display: flex; gap: 32px; flex: 1; min-height: 0; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .card { background: var(--soft); border-radius: 10px; padding: 14px 18px; }
+  .card + .card { margin-top: 12px; }
+  img.fig { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; font-weight: 700; color: var(--muted); font-size: 12.5px; text-transform: uppercase;
+       letter-spacing: .04em; border-bottom: 2px solid var(--line); padding: 5px 8px; }
+  td { border-bottom: 1px solid var(--line); padding: 5px 8px; vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.win td { font-weight: 700; background: #eaf3fd; }
+  .pill { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+  .pill.blue { background: #e1eefc; color: var(--blue-dark); }
+  .pill.orange { background: #fde9df; color: #b5501c; }
+  .pill.green { background: #e1f3e7; color: var(--green); }
+  .pill.red { background: #fbe3e1; color: var(--red); }
+  /* Portada */
+  .cover { justify-content: center; padding-left: 80px; padding-right: 80px; }
+  .cover h1 { font-size: 46px; max-width: 980px; }
+  .cover .sub { font-size: 19px; color: var(--muted); margin-bottom: 30px; }
+  .stats { display: flex; gap: 14px; margin: 26px 0 30px; }
+  .stat { flex: 1; border-left: 4px solid var(--blue); padding: 6px 14px; }
+  .stat b { display: block; font-size: 30px; line-height: 1.1; }
+  .stat span { font-size: 13.5px; color: var(--muted); }
+  /* Diagramas */
+  .flow { display: flex; flex-direction: column; gap: 8px; }
+  .step { display: flex; gap: 12px; align-items: flex-start; }
+  .step .n { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff;
+             font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .step .t { font-size: 14.5px; line-height: 1.4; }
+  .step .t > b:first-child { display: block; font-size: 15px; }
+  .zone { border: 2px dashed #b9cfe9; border-radius: 12px; padding: 12px 14px 14px; position: relative; }
+  .zone .label { font-size: 12px; font-weight: 700; color: var(--blue-dark); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .box { background: #fff; border: 1.5px solid #9bbfe8; border-radius: 8px; padding: 7px 10px; font-size: 13.5px; text-align: center; }
+  .box b { display: block; font-size: 14px; }
+  .box.ml { border-color: var(--orange); }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: center; }
+  .arrow { color: var(--muted); font-size: 20px; line-height: 1; text-align: center; }
+  .chain { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; }
+  .chain span.box { padding: 5px 9px; }
+  pre.term { background: #1e1e1e; color: #e6e6e6; font-family: Consolas, monospace; font-size: 12.5px;
+             line-height: 1.45; border-radius: 8px; padding: 10px 14px; white-space: pre; }
+  pre.term .c { color: #8fb8ea; }
+</style>
+</head>
+<body>
+
+<!-- 1. Portada y problema -->
+<section class="slide cover">
+  <div class="kicker">Proyecto final · Módulo 14: MLOps y Puesta en Producción</div>
+  <h1>Predicción de cancelaciones hoteleras: un ciclo MLOps completo</h1>
+  <div class="sub">Del experimento al servicio en Kubernetes, trazable en MLflow y vigilado contra la deriva</div>
+  <div class="card" style="max-width: 900px;">
+    <p><b>Problema.</b> En el momento de la reserva, estimar la probabilidad de que se cancele, para decidir cuánto
+      sobrevender (<i>overbooking</i>). El foco de la evaluación no es la exactitud, sino la ingeniería alrededor del modelo.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>119.390</b><span>reservas reales, 2 hoteles</span></div>
+    <div class="stat"><b>8 runs</b><span>comparables en MLflow</span></div>
+    <div class="stat"><b>3 versiones</b><span>con alias <code>production</code> y <code>challenger</code></span></div>
+    <div class="stat"><b>3 réplicas</b><span>en Kubernetes, con balanceo</span></div>
+    <div class="stat"><b>24 pruebas</b><span>automatizadas, incluido drift</span></div>
+  </div>
+  <p class="muted">Christofer Toledo Luna · Maestría en Ciencia de Datos e Inteligencia Artificial (V1E5) · UAGRM · Diciembre 2026<br>
+    Repositorio: github.com/cristozz/mlops-cancelaciones-hotel</p>
+</section>
+
+<!-- 2. Dataset -->
+<section class="slide">
+  <div class="kicker">Datos</div>
+  <h1>Hotel Booking Demand: por qué este dataset y qué ingeniería se aplicó</h1>
+  <div class="cols">
+    <div class="col" style="flex: 0.95;">
+      <div class="card">
+        <h2>Por qué</h2>
+        <ul class="small" style="font-size:14.5px">
+          <li>Datos reales (Antonio et al., 2019; CC BY 4.0): 119.390 reservas, 32 columnas, jul 2015 – ago 2017.</li>
+          <li>Variables numéricas y categóricas: permite aplicar KS y PSI.</li>
+          <li>Deriva real entre años y meses: la tarifa de ene–ago sube un 17 % en 2017.</li>
+          <li>Retraso de etiquetas natural: se sabe si canceló recién al llegar (mediana de 69 días).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Ingeniería aplicada (descubierta en el notebook)</h2>
+        <ul style="font-size:14.5px">
+          <li><b>Limpieza:</b> nulos, <code>Undefined</code>, tarifas imposibles, reservas sin huéspedes → 119.203 filas.</li>
+          <li><b>Fuga:</b> se excluyen las columnas que se conocen después de reservar (<code>reservation_status</code>,
+            <code>assigned_room_type</code>, <code>country</code>…). Quedan <b>21 variables</b>.</li>
+          <li><b>Duplicados:</b> el 41 % de las filas pertenece a grupos de reservas idénticas (un tercio son copias). Con partición aleatoria, ~39 % de test
+            tenía su gemela en train → <b>partición por grupos</b> (0 %).</li>
+          <li><b>Pipeline:</b> imputación, escalado y one-hot dentro del modelo guardado.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col" style="flex: 1.05; justify-content: center;">
+      <img class="fig" src="../reports/eda/01_factores_cancelacion.png" alt="Tasa de cancelación por variables">
+      <p class="small muted" style="margin-top:6px">Más anticipación y menos pedidos especiales → más cancelación. <i>Non Refund</i>
+        cancela 99 %: son sobre todo reservas de grupos y agencias offline. <code>notebooks/01_exploracion.ipynb</code></p>
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>2 / 8</span></div>
+</section>
+
+<!-- 3. Arquitectura -->
+<section class="slide">
+  <div class="kicker">Arquitectura</div>
+  <h1>Dónde corre cada pieza y cuándo se construye</h1>
+  <div class="cols">
+    <div class="col" style="flex: 1.05;">
+      <div class="zone" style="margin-bottom:12px">
+        <div class="label">Máquina local · Docker Compose</div>
+        <div class="row">
+          <div class="box"><b>train · register · monitor</b>Python 3.12 con uv</div>
+          <div class="arrow">→</div>
+          <div class="box ml"><b>MLflow :5000</b>runs · Model Registry · artefactos<br><span class="small muted">imagen oficial (no se construye)</span></div>
+        </div>
+      </div>
+      <div class="arrow">↑ <span class="small muted">al arrancar, cada pod pide <code>models:/hotel-cancelacion-clf@production</code></span></div>
+      <div class="zone" style="margin-top:8px">
+        <div class="label">Kubernetes (Docker Desktop) · namespace hotel-mlops</div>
+        <div class="row" style="margin-bottom:10px">
+          <div class="box"><b>Service hotel-api</b>NodePort 30080</div>
+          <div class="arrow">→</div>
+          <div class="box">pod api 1</div><div class="box">pod api 2</div><div class="box">pod api 3</div>
+        </div>
+        <div class="row">
+          <div class="box"><b>UI Streamlit</b>NodePort 30085</div>
+          <div class="arrow">→</div>
+          <div class="box small">llama al Service por DNS interno</div>
+        </div>
+      </div>
+      <p class="small muted" style="margin-top:10px">Las imágenes de la API y la UI <b>no contienen el modelo</b>: cambiar de versión es mover el alias
+        y reiniciar los pods, sin reconstruir.</p>
+    </div>
+    <div class="col" style="flex: 0.95;">
+      <h2>Orden real (<code>scripts/pipeline.ps1</code>)</h2>
+      <div class="flow">
+        <div class="step"><div class="n">1</div><div class="t"><b>Compose arranca MLflow</b><code>docker compose up -d</code>: descarga la imagen oficial; datos en el volumen <code>mlflow_data</code>.</div></div>
+        <div class="step"><div class="n">2</div><div class="t"><b>Entrenar y registrar</b>8 runs → v1 y v2; el alias <code>production</code> apunta a v2.</div></div>
+        <div class="step"><div class="n">3</div><div class="t"><b>Dockerfile construye API y UI</b><code>docker build -t hotel-api:1.0.0 services/api</code>: quedan en el Docker local, sin registro.</div></div>
+        <div class="step"><div class="n">4</div><div class="t"><b>kubectl despliega</b><code>kubectl apply -k k8s/</code>: Docker Desktop comparte las imágenes con su Kubernetes.</div></div>
+        <div class="step"><div class="n">5</div><div class="t"><b>Cada pod carga el modelo</b>Resuelve el alias, descarga esa versión y recién entonces <code>/ready</code> responde 200.</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <p class="small"><b>Compose ≠ Dockerfile.</b> Compose <i>arranca</i> MLflow con una imagen ya hecha; el Dockerfile <i>construye</i>
+          nuestras imágenes. Una imagen se reconstruye solo si cambia su código.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>3 / 8</span></div>
+</section>
+
+<!-- 4. MLflow -->
+<section class="slide">
+  <div class="kicker">Fase 1 · MLflow</div>
+  <h1>Experimentos, selección y versiones del modelo</h1>
+  <div class="cols">
+    <div class="col">
+      <table>
+        <tr><th>Run (mismos datos y semilla)</th><th class="num">ROC-AUC val</th><th class="num">Brecha train-val</th></tr>
+        <tr class="win"><td>HistGradientBoosting lr 0,03 · 800 iter</td><td class="num">0,9065</td><td class="num">0,039</td></tr>
+        <tr><td>HistGradientBoosting lr 0,1 · prof. 6</td><td class="num">0,9063</td><td class="num">0,032</td></tr>
+        <tr><td>HistGradientBoosting lr 0,1 · 200 iter</td><td class="num">0,9060</td><td class="num">0,037</td></tr>
+        <tr><td>Random forest 300 árboles · prof. 20</td><td class="num">0,9056</td><td class="num">0,059</td></tr>
+        <tr><td>HistGradientBoosting lr 0,05 · hojas 63</td><td class="num">0,9051</td><td class="num">0,056</td></tr>
+        <tr><td>Random forest 200 árboles · prof. 12</td><td class="num">0,8972</td><td class="num">0,020</td></tr>
+        <tr><td>Regresión logística C=1</td><td class="num">0,8614</td><td class="num">−0,005</td></tr>
+        <tr><td>Regresión logística C=0,1</td><td class="num">0,8606</td><td class="num">−0,004</td></tr>
+      </table>
+      <ul style="margin-top:12px; font-size:14.5px">
+        <li><b>Por qué estos modelos:</b> la logística es la línea base; los árboles capturan relaciones no lineales sin crear variables a mano.</li>
+        <li><b>Por qué ROC-AUC:</b> mide si el modelo ordena bien por riesgo; con 37 % de cancelaciones, accuracy engaña.</li>
+        <li><b>Criterio:</b> elegir en validación; test se usa una sola vez (0,904).</li>
+      </ul>
+    </div>
+    <div class="col" style="flex:0.85">
+      <h2>Model Registry: <code>hotel-cancelacion-clf</code></h2>
+      <table>
+        <tr><th>Versión</th><th>Alias</th><th>Origen</th></tr>
+        <tr><td>v1</td><td class="muted">—</td><td>Logística: línea base y destino de <i>rollback</i></td></tr>
+        <tr class="win"><td>v2</td><td><span class="pill blue">production</span></td><td>Mejor run; la sirve el clúster</td></tr>
+        <tr><td>v3</td><td><span class="pill orange">challenger</span></td><td>Reentrenado tras la alarma de concept drift</td></tr>
+      </table>
+      <div class="card" style="margin-top:16px">
+        <h2>Trazabilidad de punta a punta</h2>
+        <div class="chain">
+          <span class="box"><code>GET /info</code> del pod</span>→<span class="box">versión 2 + run_id</span>→<span class="box">run: parámetros, métricas, datasets</span>→<span class="box">commit Git + SHA-256 de los datos</span>
+        </div>
+      </div>
+      <p class="small muted" style="margin-top:12px"><b>Champion/challenger:</b> el challenger solo se promueve
+        (<code>register --set-alias 3</code> + <code>rollout restart</code>) si supera a producción en lotes nuevos.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>4 / 8</span></div>
+</section>
+
+<!-- 5. Kubernetes -->
+<section class="slide">
+  <div class="kicker">Fases 2 y 3 · Docker y Kubernetes</div>
+  <h1>Cómo despliega Kubernetes y qué se demostró</h1>
+  <div class="cols">
+    <div class="col" style="flex:1">
+      <h2><code>kubectl apply -k k8s/</code></h2>
+      <div class="flow">
+        <div class="step"><div class="n">1</div><div class="t"><b>Namespace + ConfigMap</b>dónde está MLflow, qué alias usar y el umbral (fuera de la imagen).</div></div>
+        <div class="step"><div class="n">2</div><div class="t"><b>Deployment → ReplicaSet → 3 pods</b><code>maxUnavailable: 0</code>: al actualizar nunca baja de 3 pods listos.</div></div>
+        <div class="step"><div class="n">3</div><div class="t"><b>readinessProbe <code>/ready</code></b>el pod recibe tráfico solo con el modelo cargado; liveness <code>/health</code> no depende de MLflow.</div></div>
+        <div class="step"><div class="n">4</div><div class="t"><b>Service NodePort 30080</b>kube-proxy reparte <b>cada conexión</b> entre los pods listos; <code>preStop</code> evita cortar peticiones.</div></div>
+      </div>
+      <p class="small muted" style="margin-top:12px">Imagen propia <code>python:3.12.13-slim</code>, usuario no root, dependencias fijadas desde <code>uv.lock</code>
+        (incluye <code>mlflow-skinny==3.18.0</code>).</p>
+    </div>
+    <div class="col" style="flex:1">
+      <table>
+        <tr><th>Demostración</th><th>Resultado (evidencias/k8s/)</th></tr>
+        <tr><td>Réplicas</td><td><span class="pill green">OK</span> 3 pods <code>Running</code>, 3 IPs en el Service</td></tr>
+        <tr><td>Balanceo</td><td><span class="pill green">OK</span> 30 peticiones repartidas en 3 pods; con keep-alive, todas al mismo</td></tr>
+        <tr><td>Autorreparación</td><td><span class="pill green">OK</span> pod borrado con tráfico: 120/120 en 2 de 3 ejecuciones; en la otra, 2 timeouts al inicio</td></tr>
+        <tr><td>Escalado</td><td><span class="pill green">OK</span> 3 → 5 → 3 réplicas</td></tr>
+        <tr><td>Cambio de versión</td><td><span class="pill green">OK</span> alias v2 → v1 → v2 sin cortes</td></tr>
+      </table>
+      <pre class="term" style="margin-top:12px"><span class="c"># evidencias/k8s/…_balanceo.txt (extracto)</span>
+30 peticiones, conexión nueva cada una:
+   11 hotel-api-6544db77b4-5vfjf
+   12 hotel-api-6544db77b4-8qrzj
+    7 hotel-api-6544db77b4-f4btn
+10 peticiones por UNA conexión (keep-alive):
+   10 hotel-api-6544db77b4-8qrzj</pre>
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>5 / 8</span></div>
+</section>
+
+<!-- 6. Data drift -->
+<section class="slide">
+  <div class="kicker">Monitoreo · Data drift</div>
+  <h1>¿Cambiaron las entradas respecto al entrenamiento?</h1>
+  <div class="cols">
+    <div class="col" style="flex:1.1">
+      <div class="card">
+        <h2>Una prueba por tipo de variable</h2>
+        <ul style="font-size:14.5px">
+          <li><b>Continuas</b> (anticipación, tarifa, noches): <b>Kolmogorov-Smirnov</b>, la distancia máxima entre distribuciones acumuladas.</li>
+          <li><b>Discretas y categóricas</b> (segmento, depósito…): <b>PSI</b>, que compara la proporción de cada categoría.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Umbral: de dónde sale el número</h2>
+        <ul style="font-size:14.5px">
+          <li>Se simulan 2.000 lotes sanos de 2.000 reservas (grupos completos, datos de validación).</li>
+          <li>Umbral = percentil 99,76 % del estadístico = 1 − 0,05/21 (Bonferroni): como máximo 5 % de falsas alarmas por lote.</li>
+          <li>Rojo si <b>alguna</b> variable supera su umbral.</li>
+        </ul>
+      </div>
+      <table style="margin-top:12px">
+        <tr><th>Lote</th><th>Resultado</th></tr>
+        <tr><td>Mismo origen que el entrenamiento</td><td><span class="pill green">verde</span> 0 falsas alarmas en 30 lotes</td></tr>
+        <tr><td>Inyectado: anticipación ×1,5, tarifa +25 %, mitad a agencias online</td><td><span class="pill red">rojo</span> exactamente esas 3 variables (2,6× · 1,8× · 1,4× el umbral)</td></tr>
+        <tr><td>2017 real contra el mismo mes</td><td><span class="pill red">rojo</span> 7 de 8 meses: deriva real</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:0.9; align-items:center">
+      <img class="fig" style="max-height:540px; width:auto" src="../reports/drift/data_drift_2017_mensual.png" alt="Data drift 2017 por mes">
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>6 / 8</span></div>
+</section>
+
+<!-- 7. Concept drift -->
+<section class="slide">
+  <div class="kicker">Monitoreo · Concept drift</div>
+  <h1>¿Sigue acertando el modelo? Criterio de reentrenamiento</h1>
+  <div class="cols">
+    <div class="col" style="flex:1.25">
+      <img class="fig" src="../reports/drift/concept_drift.png" alt="ROC-AUC por lote en 2017">
+    </div>
+    <div class="col" style="flex:0.85">
+      <ul style="font-size:14.5px">
+        <li><b>Simulación:</b> desde abril de 2017 se invierte la etiqueta en el segmento "agencia online, 30 días o más" (25 → 100 %).
+          Las entradas no cambian: el data drift sigue en verde.</li>
+        <li><b>Umbral 0,754:</b> media − 2σ de un <i>backtest</i> fuera de tiempo (0,816 ± 0,031). No se usa el AUC de test (0,904): es del mismo periodo.</li>
+        <li><b>Alarma:</b> 3 lotes seguidos bajo el umbral (≈ 1 en 80.000 por azar) → lote 12, a inicios de junio.</li>
+        <li><b>Reentreno</b> con los últimos 4 lotes: ROC-AUC de 0,61 a <b>0,78</b> (con todo el histórico, 0,65). Se registra como <span class="pill orange">challenger</span>.</li>
+        <li><b>2017 real:</b> AUC medio 0,84, sin alarma. Data drift no implica degradación.</li>
+      </ul>
+      <div class="card" style="margin-top:6px">
+        <h2>Retraso de etiquetas</h2>
+        <p class="small">La etiqueta llega al llegar el huésped (mediana de 69 días). Mientras tanto: data drift de las entradas,
+          PSI de las predicciones y cancelaciones tempranas como etiquetas parciales (mediana: 54 días antes de la llegada).</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>7 / 8</span></div>
+</section>
+
+<!-- 8. Cierre -->
+<section class="slide">
+  <div class="kicker">Cierre</div>
+  <h1>Lecciones, limitaciones y demo en vivo</h1>
+  <div class="cols">
+    <div class="col">
+      <div class="card">
+        <h2>Lecciones</h2>
+        <ul style="font-size:14.5px">
+          <li><b>Desconfiar de una métrica alta:</b> el 0,93 inicial venía de reservas duplicadas.</li>
+          <li><b>Simular como llegan los datos:</b> muestrear filas sueltas daba 9 de 30 falsas alarmas; por grupos, 0.</li>
+          <li><b>Comparar contra lo esperable:</b> el mismo mes para data drift y un backtest fuera de tiempo para concept drift.</li>
+          <li><b>Separar imagen y modelo:</b> el alias permite promover o volver atrás en segundos.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Limitaciones (qué cambiaría en producción)</h2>
+        <ul style="font-size:14.5px">
+          <li>MLflow sobre PostgreSQL y S3, con alta disponibilidad; registro de imágenes.</li>
+          <li>Autoescalado (HPA) y monitoreo continuo con un CronJob sobre las predicciones registradas.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <h2>Demo en vivo</h2>
+      <div class="flow">
+        <div class="step"><div class="n">1</div><div class="t">Notebook de exploración: factores, fuga y duplicados.</div></div>
+        <div class="step"><div class="n">2</div><div class="t">MLflow: ordenar, comparar runs y Model Registry.</div></div>
+        <div class="step"><div class="n">3</div><div class="t"><code>demo_k8s.ps1</code>: réplicas, balanceo y autorreparación.</div></div>
+        <div class="step"><div class="n">4</div><div class="t"><code>pytest</code>: drift en verde y en rojo.</div></div>
+        <div class="step"><div class="n">5</div><div class="t">UI dentro del clúster: predicción y balanceo.</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <p class="small"><b>Reproducible:</b> <code>pipeline.ps1 -Reset</code> reconstruye todo en ~6 minutos con métricas idénticas.
+          La CI de GitHub Actions corre lint, las 24 pruebas y la construcción de las imágenes en cada push.</p>
+        <p class="small" style="margin-top:6px"><b>Repositorio:</b> github.com/cristozz/mlops-cancelaciones-hotel</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>Proyecto final MLOps · Christofer Toledo Luna</span><span>8 / 8</span></div>
+</section>
+
+</body>
+</html>

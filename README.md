@@ -44,6 +44,9 @@ La imagen de la API no contiene el modelo. Cada pod, al arrancar, resuelve el al
 la versión y el `run_id` de origen. Para cambiar de modelo se mueve el alias y se reinician
 los pods (`kubectl rollout restart`), sin reconstruir la imagen.
 
+Qué se construye, cuándo y dónde (MLflow con Compose; API y UI con su Dockerfile; despliegue con
+`kubectl`): [ARQUITECTURA.md §2](docs/ARQUITECTURA.md#2-qué-se-construye-cuándo-y-dónde).
+
 ## Requisitos
 
 - Windows con **Docker Desktop** y su Kubernetes activado (contexto `docker-desktop`), con unos 6 GB de RAM asignados.
@@ -122,17 +125,22 @@ El detalle está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) y [docs/DRIFT.m
 ├── reports/              salidas generadas: registro, runs, drift (csv, png, json)
 ├── evidencias/           registros de terminal de las demos
 ├── docs/                 arquitectura, drift, guía de defensa, guía de aprendizaje, reparto
+├── notebooks/            exploración inicial de los datos (con salidas guardadas)
+├── presentacion/         presentación de 8 diapositivas (html → pdf con Edge)
 ├── informe/              informe del proyecto (md, docx, pdf)
 └── examples/             peticiones de ejemplo
 ```
 
 ## Documentación
 
-- [ARQUITECTURA.md](docs/ARQUITECTURA.md): componentes, decisiones y trazabilidad del modelo desplegado.
+- [01_exploracion.ipynb](notebooks/01_exploracion.ipynb): exploración inicial; cada hallazgo termina en una decisión.
+- [ARQUITECTURA.md](docs/ARQUITECTURA.md): componentes, qué se construye y cuándo, decisiones y trazabilidad.
+- [RECORRIDO_CODIGO.md](docs/RECORRIDO_CODIGO.md): Compose, Dockerfile, manifiestos y código explicados línea por línea.
 - [DRIFT.md](docs/DRIFT.md): pruebas de data y concept drift, umbrales, resultados y retraso de etiquetas.
 - [GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md): guion de la demo en vivo y preguntas probables.
 - [GUIA_APRENDIZAJE.md](docs/GUIA_APRENDIZAJE.md): el flujo completo explicado para rehacerlo desde cero.
 - [REPARTO.md](docs/REPARTO.md): reparto del trabajo.
+- [presentacion.pdf](presentacion/presentacion.pdf): 8 diapositivas (se regenera con `scripts/presentacion.ps1`).
 
 ## Datos
 
